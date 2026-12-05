@@ -40,7 +40,7 @@ function validAccount(account: string): boolean {
   return /^G[A-Z2-7]{55}$/.test(account);
 }
 function validAmount(value: string): boolean {
-  return /^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(value);
+  return typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(value);
 }
 function validateSummary(summary: AccountSummary, account: string): AccountSummary {
   if (!summary || summary.account !== account || summary.network !== 'testnet' ||
@@ -71,7 +71,8 @@ export class WalletDashboard {
   private current: WalletDashboardSnapshot = {...EMPTY};
   private controller: AbortController | null = null;
   private generation = 0;
-  constructor(private readonly port: AccountSummaryPort) {}
+  private readonly port: AccountSummaryPort;
+  constructor(port: AccountSummaryPort) { this.port = port; }
   get snapshot(): WalletDashboardSnapshot {
     const s = this.current;
     return {...s, summary: s.summary ? {
