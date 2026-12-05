@@ -9,9 +9,11 @@
   },
   "scripts": {
     "test": "node --experimental-strip-types --test packages/*/test/*.test.mjs apps/api/test/*.test.mjs apps/web/tests/*.test.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "lint": "node scripts/lint.mjs",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && pnpm web:build",
+    "web:build": "tsc -p apps/web/tsconfig.json && node apps/web/scripts/build.mjs",
+    "web:serve": "node apps/web/scripts/serve.mjs",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "example": "node --experimental-strip-types packages/core/src/cli.ts",
     "api": "node --experimental-strip-types apps/api/src/server.mjs"
