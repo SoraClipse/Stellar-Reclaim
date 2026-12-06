@@ -1,0 +1,23 @@
+name: Wallet integration branch verification
+on:
+  push:
+    branches:
+      - 'feat/issue-33-*'
+permissions:
+  contents: read
+jobs:
+  verify-wallet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - name: Lint, typecheck, unit tests, build and frozen-lockfile verification
+        run: bash scripts/verify.sh
+      - name: Dependency audit
+        run: corepack pnpm audit --audit-level high

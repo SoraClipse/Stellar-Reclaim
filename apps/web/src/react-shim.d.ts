@@ -5,6 +5,7 @@ declare module 'react' {
   export type ReactNode = unknown;
   export type ErrorInfo = { componentStack: string };
   export function useState<S>(initialState: S | (() => S)): [S, (value: S | ((previous: S) => S)) => void];
+  export function useRef<T>(initialValue: T): {current:T};
   export function useEffect(effect: () => void | (() => void), dependencies?: readonly unknown[]): void;
   export class Component<P = Record<string, never>, S = Record<string, never>> {
     constructor(props: P);
@@ -29,6 +30,7 @@ declare module 'react-dom/client' {
 
 declare namespace JSX {
   interface Element {}
+  interface IntrinsicAttributes { key?: string | number }
   interface IntrinsicElements {
     [elementName: string]: any;
   }
