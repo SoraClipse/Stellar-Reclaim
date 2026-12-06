@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {runReconciliationBatch,HorizonLedgerPageSource} from '../src/reconcile.ts';
 import {ReconciliationState} from '../../../apps/api/src/reconciliation-state.mjs';
 import {ReconciliationObservations} from '../../../apps/api/src/reconciliation-observations.mjs';
+import {runLedgerObserverOnce} from '../../../apps/api/src/reconciliation-runner.mjs';
 
 const H=n=>n.toString(16).padStart(64,'0');
 const P=(hash='b'.repeat(64),index=0)=>({network:'testnet',transactionHash:hash,operationIndex:index,type:'payment',source:'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',destination:'GBQGQGB7PX6IMZJB2JJXO7DBKYQIDPJ62GCJK3WIC5OSEXPXWRSTSUCU',amount:'1',stroops:'10000000',asset:{type:'native'}});
@@ -18,7 +19,7 @@ function fixture(){
     db.exec('PRAGMA journal_mode=WAL;PRAGMA busy_timeout=1000;');
     return {db,checkpoints:new ReconciliationState(db),observations:new ReconciliationObservations(db)};
   };
-  return {open,dispose:()=>rmSync(dir,{recursive:true,force:true})};
+  return {open,path,dispose:()=>rmSync(dir,{recursive:true,force:true})};
 }
 const process=(f,frames,opts={})=>runReconciliationBatch({source:{readAfter:async()=>({head:12,ledgers:frames})},...f,startLedger:10,now:100,maxLedgers:5,...opts});
 const count=db=>db.prepare('SELECT COUNT(*) AS n FROM reconciliation_observations').get().n;
@@ -109,4 +110,16 @@ test('Horizon adapter verifies Testnet passphrase, ledger sequence and payment l
   routes['/ledgers/10'].sequence=10;
   routes['/ledgers/10'].operation_count=2;
   await assert.rejects(()=>feed.readAfter(9,2),{code:'incomplete_page'});
+});
+
+test('opt-in runner opens durable SQLite and resumes from its own checkpoint',async()=>{
+  const f=fixture();try{
+    const source={readAfter:async after=>({head:11,ledgers:after===9?[L(10,[P()])]:[]})};
+    const first=await runLedgerObserverOnce({dbPath:f.path,startLedger:10,now:100,source});
+    assert.equal(first.status,'advanced');
+    const second=await runLedgerObserverOnce({dbPath:f.path,startLedger:10,now:110,source});
+    assert.equal(second.status,'idle');
+    const db=new DatabaseSync(f.path);assert.equal(count(db),1);db.close();
+    await assert.rejects(()=>runLedgerObserverOnce({dbPath:':memory:',startLedger:10,source}),/durable SQLite/);
+  }finally{f.dispose();}
 });
