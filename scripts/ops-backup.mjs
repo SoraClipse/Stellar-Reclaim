@@ -1,6 +1,6 @@
 import {DatabaseSync} from 'node:sqlite';
 import {chmodSync,statSync,existsSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {resolve,dirname} from 'node:path';
 
 // Offline CLI: keep all files outside public roots, use a private backup volume,
 // and never publish backups or restore a DB over a running server.
@@ -9,6 +9,7 @@ export function backupDatabase(source,destination){
  if(!existsSync(source))throw Error('Source DB missing');
  if(existsSync(destination))throw Error('Refusing to overwrite backup');
  if((statSync(source).mode&0o077)!==0)throw Error('Source DB permissions too broad');
+ if((statSync(dirname(resolve(destination))).mode&0o077)!==0)throw Error('Private backup directory required');
  // Use SQLite VACUUM INTO for a consistent standalone snapshot.
  const original=new DatabaseSync(source);
  try{original.exec("VACUUM INTO '"+resolve(destination).replace(/'/g,"''")+"'");}
