@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,statSync,writeFileSync,chmodSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {execFileSync} from 'node:child_process';
 import {DistributedLimiter} from '../src/distributed-limiter.mjs';
 import {RecoveryStorage} from '../src/storage.mjs';
 import {backupDatabase,verifyDatabase} from '../../../scripts/ops-backup.mjs';
@@ -69,6 +70,9 @@ test('operations server rejects untrusted proxy and accepts authenticated health
   const missingClientIp=await fetch(address+'/health',{headers:{...headers,'x-reclaim-client-ip':''}});
   assert.equal(missingClientIp.status,403);
   assert.equal(ok.headers.get('strict-transport-security')?.includes('max-age'),true);
+  const stress=await Promise.all(Array.from({length:25},()=>fetch(address+'/v2/challenges',{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({network:'testnet',account:'not-a-stellar-account'})})));
+  assert.equal(stress.every(r=>[400,429].includes(r.status)),true);
+  assert.equal(stress.some(r=>r.status===429),true);
   const bad=await fetch(address+'/health',{headers:{...headers,'x-forwarded-proto':'http'}});
   assert.equal(bad.status,403);
  }finally{await ops.close();rmSync(root,{recursive:true,force:true});}
@@ -88,4 +92,13 @@ test('retention only purges expired credentials and preserves signed recovery ev
   assert.equal(after.db.prepare('SELECT count(*) AS n FROM wallet_challenges').get().n,1);
   assert.equal(after.db.prepare('SELECT count(*) AS n FROM api_sessions').get().n,1);
  }finally{after.close();}
+}));
+
+test('shared limiter is atomic across independent worker processes',()=>temp(root=>{
+ const file=join(root,'cross-process.db');
+ const moduleUrl=new URL('../src/distributed-limiter.mjs',import.meta.url).href;
+ const code="import {DistributedLimiter} from "+JSON.stringify(moduleUrl)+";const db=new DistributedLimiter("+JSON.stringify(file)+",{now:()=>1000});process.stdout.write(String(db.check('worker','shared',1,60000)));db.close();";
+ const args=['--experimental-strip-types','--input-type=module','-e',code];
+ assert.equal(execFileSync(process.execPath,args,{encoding:'utf8'}),'true');
+ assert.equal(execFileSync(process.execPath,args,{encoding:'utf8'}),'false');
 }));
