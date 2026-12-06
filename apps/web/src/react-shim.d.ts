@@ -30,6 +30,7 @@ declare module 'react-dom/client' {
 
 declare namespace JSX {
   interface Element {}
+  interface IntrinsicAttributes { key?: string | number }
   interface IntrinsicElements {
     [elementName: string]: any;
   }
