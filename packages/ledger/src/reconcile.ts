@@ -40,7 +40,7 @@ function requireFrame(frame:LedgerFrame):void {
  * Observation is NOT refund verification or consent; no account balance is changed.
  */
 export async function runReconciliationBatch(input:{source:LedgerPageSource;checkpoints:ReconcileCheckpointStore;observations:LedgerObservationStore;
-  startLedger:number;now:number;maxLedgers?:number;leaseSeconds?:number}):Promise<{status:'busy'|'idle'|'advanced';cursor:string|null;ledgers:number;payments:number}> {
+  startLedger:number;now:number;clock?:()=>number;maxLedgers?:number;leaseSeconds?:number}):Promise<{status:'busy'|'idle'|'advanced';cursor:string|null;ledgers:number;payments:number}> {
   const {source,checkpoints,observations}=input;
   const max=input.maxLedgers??5,leaseSeconds=input.leaseSeconds??60;
   if(!validSequence(input.startLedger)||!Number.isSafeInteger(input.now)||input.now<0||!Number.isSafeInteger(max)||max<1||max>10||
@@ -74,10 +74,13 @@ export async function runReconciliationBatch(input:{source:LedgerPageSource;chec
     }
     const last=page.ledgers[page.ledgers.length-1]!;
     const count=page.ledgers.reduce((n,f)=>n+f.payments.length,0);
-    checkpoints.commitPage('testnet',lease.token,lease.cursor,String(last.sequence),last.hash,input.now,
-      ()=>observations.applyObservedPage(page.ledgers,input.now));
+    const commitNow=input.clock?input.clock():input.now;
+    if(!Number.isSafeInteger(commitNow)||commitNow<input.now)
+      throw new ReconciliationError('invalid_config','Invalid commit clock');
+    checkpoints.commitPage('testnet',lease.token,lease.cursor,String(last.sequence),last.hash,commitNow,
+      ()=>observations.applyObservedPage(page.ledgers,commitNow));
     return {status:'advanced',cursor:String(last.sequence),ledgers:page.ledgers.length,payments:count};
-  }finally{checkpoints.release('testnet',lease.token,input.now);}
+  }finally{checkpoints.release('testnet',lease.token,input.clock?input.clock():input.now);}
 }
 
 /** Read-only, bounded Horizon Testnet adapter. Every payment is independently
