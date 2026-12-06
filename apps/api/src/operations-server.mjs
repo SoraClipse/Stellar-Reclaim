@@ -1,4 +1,5 @@
 import {createServer} from 'node:http';
+import {isIP} from 'node:net';
 import {createSecureService} from './secure-service.mjs';
 import {DistributedLimiter} from './distributed-limiter.mjs';
 import {randomUUID,timingSafeEqual} from 'node:crypto';
@@ -42,12 +43,14 @@ export function createOperationsServer(config,{now=()=>Date.now()}={}){
    const presented=req.headers['x-reclaim-proxy-secret'];
    if(typeof presented!=='string'||Buffer.byteLength(presented)!==Buffer.byteLength(config.key)||!timingSafeEqual(Buffer.from(presented),Buffer.from(config.key)))return reply(403,{error:'untrusted_proxy'});
    if(req.headers['x-forwarded-proto']!=='https'||req.headers['x-forwarded-host']!==new URL(config.origin).host)return reply(403,{error:'proxy_misconfigured'});
+   const clientIp=req.headers['x-reclaim-client-ip'];
+   if(typeof clientIp!=='string'||!isIP(clientIp))return reply(403,{error:'proxy_misconfigured'});
    if(!req.url?.startsWith('/')||req.url.startsWith('//')||req.url.includes('\\'))return reply(400,{error:'invalid_path'});
    path=new URL(req.url,config.origin).pathname;
    // Never include user-controlled path segments or receipt digests in logs.
    path=path.startsWith('/v2/receipts/')?'/v2/receipts/:digest':path;
    if(!['GET','HEAD','POST'].includes(method))return reply(405,{error:'method_not_allowed'});
-   if(!limiter.check('ip',peer,120,60_000)||!limiter.check('endpoint',peer+'|'+method+'|'+path,40,60_000))return reply(429,{error:'rate_limited'});
+   if(!limiter.check('ip',clientIp,120,60_000)||!limiter.check('endpoint',clientIp+'|'+method+'|'+path,40,60_000))return reply(429,{error:'rate_limited'});
    const chunks=[];let size=0;
    for await(const chunk of req){size+=chunk.length;if(size>8192)return reply(413,{error:'request_too_large'});chunks.push(chunk);}
    const headers=new Headers();
@@ -62,6 +65,11 @@ export function createOperationsServer(config,{now=()=>Date.now()}={}){
    log(id,method,path,status,Math.max(0,now()-start));
   }
  });
+ server.maxConnections=128;
+ server.headersTimeout=15_000;
+ server.requestTimeout=15_000;
+ server.keepAliveTimeout=5_000;
+ server.maxRequestsPerSocket=100;
  return {server,metrics,close:()=>new Promise((resolveClose,reject)=>{
   if(closing)return resolveClose();
   closing=true;server.close(err=>{try{service.close();limiter.close();}catch(e){return reject(e);}if(err)reject(err);else resolveClose();});
