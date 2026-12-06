@@ -102,11 +102,22 @@ export async function runAutomaticRefundBatch({
      ]);
      if(!isDeepStrictEqual(payment,observed)||!sameRequestPayment(original,request))
       throw new ProviderDisagreement();
-     const [originalLookup,refundLookup]=await Promise.all([
-      primary.client.lookup(request.transactionHash),primary.client.lookup(payment.transactionHash)
+     const [originalLookup,refundLookupA,refundLookupB]=await Promise.all([
+      primary.client.lookup(request.transactionHash),
+      primary.client.lookup(payment.transactionHash),
+      secondary.client.lookup(payment.transactionHash)
      ]);
-     if(refundLookup.transaction.ledger!==frame.sequence)
+     if(refundLookupA.transaction.ledger!==frame.sequence||
+        refundLookupB.transaction.ledger!==frame.sequence)
       throw new AutomaticRefundError('observed_ledger_mismatch');
+     // A return transfer must carry the exact 32-byte signed-request digest
+     // as a Stellar hash memo. Sender/recipient/asset coincidence is not intent.
+     const digestMemo=Buffer.from(digest,'hex').toString('base64');
+     if(refundLookupA.transaction.memo_type!=='hash'||
+        refundLookupB.transaction.memo_type!=='hash'||
+        refundLookupA.transaction.memo!==digestMemo||
+        refundLookupB.transaction.memo!==digestMemo)
+      throw new AutomaticRefundError('refund_request_memo_mismatch');
      if(originalLookup.transaction.ledger>=frame.sequence)
       throw new AutomaticRefundError('refund_precedes_original_payment');
      const matchedRefund=matchVoluntaryRefund(original,observed,request.returnDestination);
