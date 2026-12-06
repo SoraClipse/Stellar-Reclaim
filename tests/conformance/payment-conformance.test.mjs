@@ -1,7 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
 import {StellarLedgerClient,LedgerError} from '../../packages/ledger/src/client.ts';
 import {normalizePayment} from '../../packages/ledger/src/normalize.ts';
 
@@ -73,6 +72,9 @@ for(const c of manifest.cases){
    if(c.expected.amount)assert.equal(result.amount,c.expected.amount);
    assert.equal(result.stroops,c.expected.stroops);
    assert.deepEqual(result.asset,expand(c.expected.asset));
+   if(c.expected.destination)assert.equal(result.destination,expand(c.expected.destination));
+   if(c.expected.sendAmount)assert.equal(result.sendAmount,c.expected.sendAmount);
+   if(c.expected.sendAsset)assert.deepEqual(result.sendAsset,expand(c.expected.sendAsset));
   }
   assert(requests.length<=3,'offline fixture lookup must be bounded');
   for(const req of requests){
