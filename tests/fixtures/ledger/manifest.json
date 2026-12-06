@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "description": "Synthetic, non-sensitive Horizon-shaped payment conformance cases; not signed XDR or production evidence.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "Hand-authored minimal public/testnet Horizon response shapes",
+    "containsRealTransactions": false,
+    "containsSecrets": false
+  },
+  "accounts": {
+    "source": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+    "recipient": "GBQGQGB7PX6IMZJB2JJXO7DBKYQIDPJ62GCJK3WIC5OSEXPXWRSTSUCU"
+  },
+  "cases": [
+    {
+      "id": "testnet-native",
+      "network": "testnet",
+      "kind": "payment",
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "12.1234567",
+          "asset_type": "native"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "amount": "12.1234567",
+        "stroops": "121234567",
+        "asset": {
+          "type": "native"
+        }
+      }
+    },
+    {
+      "id": "public-credit",
+      "network": "public",
+      "kind": "issued-asset",
+      "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "0.0000001",
+          "asset_type": "credit_alphanum4",
+          "asset_code": "USD",
+          "asset_issuer": "recipient"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "stroops": "1",
+        "asset": {
+          "type": "credit",
+          "code": "USD",
+          "issuer": "recipient"
+        }
+      }
+    },
+    {
+      "id": "testnet-credit12",
+      "network": "testnet",
+      "kind": "issued-asset",
+      "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "1.23",
+          "asset_type": "credit_alphanum12",
+          "asset_code": "TOKEN123",
+          "asset_issuer": "recipient"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "stroops": "12300000",
+        "asset": {
+          "type": "credit",
+          "code": "TOKEN123",
+          "issuer": "recipient"
+        }
+      }
+    },
+    {
+      "id": "fee-bump-shape",
+      "network": "testnet",
+      "kind": "fee-bump",
+      "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "transactionOverrides": {
+        "fee_bump_transaction": {
+          "hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "fee_account": "source"
+        }
+      },
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "3.5",
+          "asset_type": "native"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "stroops": "35000000",
+        "asset": {
+          "type": "native"
+        }
+      }
+    },
+    {
+      "id": "multi-operation",
+      "network": "public",
+      "kind": "multi-operation",
+      "hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "operations": [
+        {
+          "type": "manage_data",
+          "from": "source",
+          "to": "recipient",
+          "amount": "9",
+          "asset_type": "native"
+        },
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "2.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "expected": {
+        "index": 1,
+        "stroops": "20000000",
+        "asset": {
+          "type": "native"
+        }
+      }
+    },
+    {
+      "id": "muxed-destination-invalid",
+      "network": "testnet",
+      "kind": "muxed",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "to_muxed": "recipient",
+          "to_muxed_id": "9",
+          "amount": "1",
+          "asset_type": "native"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "error": "malformed"
+      }
+    },
+    {
+      "id": "unsupported-contract",
+      "network": "public",
+      "kind": "unsupported",
+      "hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "operations": [
+        {
+          "type": "invoke_host_function",
+          "from": "source",
+          "to": "recipient",
+          "amount": "1",
+          "asset_type": "native"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "error": "unsupported"
+      }
+    },
+    {
+      "id": "invalid-amount",
+      "network": "testnet",
+      "kind": "negative",
+      "hash": "3333333333333333333333333333333333333333333333333333333333333333",
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "0.12345678",
+          "asset_type": "native"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "error": "malformed"
+      }
+    },
+    {
+      "id": "invalid-issuer",
+      "network": "public",
+      "kind": "negative",
+      "hash": "4444444444444444444444444444444444444444444444444444444444444444",
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "1",
+          "asset_type": "credit_alphanum4",
+          "asset_code": "USD",
+          "asset_issuer": "INVALID"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "error": "malformed"
+      }
+    },
+    {
+      "id": "failed-transaction",
+      "network": "testnet",
+      "kind": "negative",
+      "hash": "5555555555555555555555555555555555555555555555555555555555555555",
+      "transactionOverrides": {
+        "successful": false
+      },
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "1",
+          "asset_type": "native"
+        }
+      ],
+      "expected": {
+        "error": "failed"
+      }
+    },
+    {
+      "id": "wrong-network",
+      "network": "testnet",
+      "kind": "negative",
+      "hash": "6666666666666666666666666666666666666666666666666666666666666666",
+      "networkPassphrase": "Public Global Stellar Network ; September 2015",
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "1",
+          "asset_type": "native"
+        }
+      ],
+      "expected": {
+        "error": "network_mismatch"
+      }
+    },
+    {
+      "id": "wrong-operation-hash",
+      "network": "public",
+      "kind": "negative",
+      "hash": "7777777777777777777777777777777777777777777777777777777777777777",
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "amount": "1",
+          "asset_type": "native",
+          "transaction_hash": "8888888888888888888888888888888888888888888888888888888888888888"
+        }
+      ],
+      "expected": {
+        "error": "malformed"
+      }
+    }
+  ]
+}
