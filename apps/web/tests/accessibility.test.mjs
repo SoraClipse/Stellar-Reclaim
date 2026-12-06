@@ -26,6 +26,7 @@ test('recovery form has labels, accessible error references, submit semantics, a
  }
  assert.match(form,/aria-invalid=/);
  assert.match(form,/aria-describedby=/);
+ assert.match(form,/role="alert"/);
  assert.match(form,/role="status"/);
  assert.match(form,/aria-live="polite"/);
  assert.match(form,/onSubmit=\{submit\}/);
@@ -62,4 +63,15 @@ test('360px styles preserve touch target sizes, wrapping, visible focus and redu
  assert.match(css,/overflow-wrap:\s*anywhere/);
  assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
  assert.doesNotMatch(css,/overflow-x:\s*hidden/);
+});
+
+test('authenticated recipient renderer labels each decision and restores focus after wallet outcomes',()=>{
+ const inbox=read('../src/recipient-inbox.ts');
+ assert.match(inbox,/aria-describedby/);
+ assert.match(inbox,/aria-label/);
+ assert.match(inbox,/role', kind === 'error' \? 'alert' : 'status'/);
+ assert.match(inbox,/next\?\.focus\(\)/);
+ assert.match(inbox,/button\.disabled = pending/);
+ assert.match(inbox,/inbox\.snapshot/);
+ assert.doesNotMatch(inbox,/innerHTML\s*=/);
 });
