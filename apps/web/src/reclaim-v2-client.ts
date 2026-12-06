@@ -90,7 +90,10 @@ export class ReclaimApi {
   private token:string|null=null;
   private expires=0;
   private readonly transport:typeof fetch;
-  constructor(readonly origin:string,readonly wallet:FreighterWallet,transport:typeof fetch=fetch){
+  readonly origin:string;
+  readonly wallet:FreighterWallet;
+  constructor(origin:string,wallet:FreighterWallet,transport:typeof fetch=fetch){
+    this.origin=origin;this.wallet=wallet;
     const url=new URL(origin);
     if(url.origin!==origin||(!origin.startsWith('https://')&&
        !['127.0.0.1','localhost'].includes(url.hostname)))throw Error('Secure API origin required');
