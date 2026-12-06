@@ -1,5 +1,5 @@
 import { assertTransactionHash, PASSPHRASE, type Network } from '../../core/src/index.ts';
-export type Transaction = {hash:string; successful:boolean; ledger:number; operation_count:number; source_account:string};
+export type Transaction = {hash:string; successful:boolean; ledger:number; operation_count:number; source_account:string;memo_type?:string;memo?:string};
 export type HorizonOperation = Record<string, unknown>;
 export type Lookup = {network:Network; transaction:Transaction; operations:HorizonOperation[]};
 export type LookupStatus = 'not_found'|'pending'|'failed'|'malformed'|'unavailable'|'network_mismatch'|'unsupported';
@@ -9,13 +9,29 @@ export class LedgerError extends Error {
 }
 export type FetchLike = (url: string, options: RequestInit) => Promise<Response>;
 const ORIGINS: Record<Network,string> = {testnet:'https://horizon-testnet.stellar.org', public:'https://horizon.stellar.org'};
+/** Only trusted operator-provided HTTPS public DNS origins may be used for a
+ * second Horizon provider. DNS/egress allowlisting remains a deployment duty.
+ * This rejects IP literals, localhost, credentials, ports, paths and fragments.
+ */
+export function isTrustedPublicHorizonOrigin(origin:string):boolean {
+ if(typeof origin!=='string'||origin.length>200||!/^https:\/\/[a-z0-9.-]+$/.test(origin))return false;
+ const name=origin.slice('https://'.length);
+ return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(name)&&
+  !/(?:^|\.)(?:localhost|local|internal|invalid|test)$/.test(name);
+}
 const MAX_BYTES=256*1024;
 const MAX_OPERATIONS=100;
 
 function isRecord(x: unknown): x is Record<string,unknown> {return !!x && typeof x==='object' && !Array.isArray(x);}
 function requireTransaction(x: unknown, hash: string): Transaction {
  if (!isRecord(x) || x.hash !== hash || typeof x.successful !== 'boolean' || !Number.isSafeInteger(x.ledger) || Number(x.ledger)<=0 || !Number.isSafeInteger(x.operation_count) || Number(x.operation_count)<1 || Number(x.operation_count)>MAX_OPERATIONS || typeof x.source_account !== 'string') throw new LedgerError('malformed','Malformed/incomplete Horizon transaction');
- return {hash, successful:x.successful, ledger:x.ledger as number, operation_count:x.operation_count as number, source_account:x.source_account};
+ if((x.memo_type!==undefined&&typeof x.memo_type!=='string')||
+    (x.memo!==undefined&&typeof x.memo!=='string'))
+  throw new LedgerError('malformed','Invalid Horizon transaction memo');
+ return {hash, successful:x.successful, ledger:x.ledger as number, operation_count:x.operation_count as number,
+  source_account:x.source_account,
+  ...(typeof x.memo_type==='string'?{memo_type:x.memo_type}:{}),
+  ...(typeof x.memo==='string'?{memo:x.memo}:{})};
 }
 export class StellarLedgerClient {
  private readonly origin:string;
@@ -23,12 +39,12 @@ export class StellarLedgerClient {
  private readonly transport: FetchLike;
  private readonly attempts: number;
  private readonly timeoutMs: number;
- constructor(network: Network, transport:FetchLike=fetch, attempts=2, timeoutMs=7000, origin?:string) {
+ constructor(network: Network, transport:FetchLike=fetch, attempts=2, timeoutMs=7000, origin?:string, allowTrustedPublicOrigin=false) {
   this.network=network;this.transport=transport;this.attempts=attempts;this.timeoutMs=timeoutMs;
   if (!(network in ORIGINS)) throw new TypeError('Explicit Stellar network required');
   if (!Number.isInteger(attempts)||attempts<1||attempts>3) throw new RangeError('Attempts must be 1..3');
   if (!Number.isInteger(timeoutMs)||timeoutMs<100||timeoutMs>20000) throw new RangeError('Timeout must be 100..20000ms');
-  if(origin && !/^https:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw new TypeError('Custom base allowed only on local test endpoint');
+  if(origin && !/^https:\/\/127\.0\.0\.1:\d+$/.test(origin) && !(allowTrustedPublicOrigin&&isTrustedPublicHorizonOrigin(origin))) throw new TypeError('Custom Horizon requires explicitly trusted HTTPS origin');
   this.origin=origin||ORIGINS[network];
  }
  private async read(path:string):Promise<unknown> {

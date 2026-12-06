@@ -6,7 +6,7 @@ import {PASSPHRASE} from '../../core/src/index.ts';
 
 function account(publicKey){
  const data=Buffer.concat([Buffer.from([48]),publicKey.export({format:'der',type:'spki'}).subarray(-32)]);
- let crc=0;for(const b of data){crc^=b<<8;for(let i=0;i<8;i++)crc=(crc&32768)?((crc<<1)^4129)&65535:(crc<<1)&65535);}
+ let crc=0;for(const b of data){crc^=b<<8;for(let i=0;i<8;i++)crc=(crc&32768)?((crc<<1)^4129)&65535:(crc<<1)&65535;}
  let bits=0,n=0,s='';for(const b of [...data,crc&255,crc>>8]){n=(n<<8)|b;bits+=8;while(bits>=5){bits-=5;s+='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[(n>>>bits)&31];}}if(bits)s+='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[(n<<(5-bits))&31];return s;
 }
 const keypair=generateKeyPairSync('ed25519'),who=account(keypair.publicKey);
