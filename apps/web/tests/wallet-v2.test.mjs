@@ -6,7 +6,7 @@ import {ReclaimApi,inspectTestnetPayment,requestMessage,exactAmount} from '../sr
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 function encodeAccount(publicKey){
  const body=[48,...publicKey.export({format:'der',type:'spki'}).subarray(-32)];
- let crc=0;for(const b of body){crc^=b<<8;for(let n=0;n<8;n++)crc=crc&0x8000?((crc<<1)^0x1021)&65535:(crc<<1)&65535);}
+ let crc=0;for(const b of body){crc^=b<<8;for(let n=0;n<8;n++){crc=(crc&0x8000)?(((crc<<1)^0x1021)&65535):((crc<<1)&65535);}}
  let bits=0,acc=0,out='';
  for(const b of [...body,crc&255,crc>>8]){acc=(acc<<8)|b;bits+=8;while(bits>=5){bits-=5;out+=alphabet[(acc>>>bits)&31];}}
  if(bits)out+=alphabet[(acc<<(5-bits))&31];return out;
