@@ -1,5 +1,5 @@
 import {DatabaseSync} from 'node:sqlite';
-import {openSync,closeSync,chmodSync,statSync,existsSync} from 'node:fs';
+import {chmodSync,statSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 // Offline CLI: keep all files outside public roots, use a private backup volume,
@@ -9,15 +9,6 @@ export function backupDatabase(source,destination){
  if(!existsSync(source))throw Error('Source DB missing');
  if(existsSync(destination))throw Error('Refusing to overwrite backup');
  if((statSync(source).mode&0o077)!==0)throw Error('Source DB permissions too broad');
- const db=new DatabaseSync(source);
- try{
-  db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-  const target=new DatabaseSync(destination);
-  try{
-   target.exec('PRAGMA journal_mode=DELETE');
-   db.backup; // documented API feature check is performed below
-  }finally{target.close();}
- }finally{db.close();}
  // Use SQLite VACUUM INTO for a consistent standalone snapshot.
  const original=new DatabaseSync(source);
  try{original.exec("VACUUM INTO '"+resolve(destination).replace(/'/g,"''")+"'");}
