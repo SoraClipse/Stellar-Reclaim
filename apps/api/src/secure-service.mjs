@@ -13,6 +13,7 @@ import {PASSPHRASE} from '../../../packages/core/src/index.ts';
 import {normalizePayment} from '../../../packages/ledger/src/normalize.ts';
 import {matchVoluntaryRefund,RefundMatchError} from '../../../packages/ledger/src/refund-matcher.ts';
 import {VerifiedRefundStore,RefundStoreError} from './refund-store.mjs';
+import {ReconciliationEvidence} from './reconciliation-evidence.mjs';
 import {corroboratePayment,ProviderDisagreement} from './provider-agreement.mjs';
 import {StellarLedgerClient, LedgerError} from '../../../packages/ledger/src/client.ts';
 import {NotificationSubscriptions,NotificationError} from './notifications/subscriptions.ts';
@@ -41,6 +42,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
  if(network!=='testnet')throw new Error('Only testnet is enabled until verified mainnet readiness');
  const db=new RecoveryStorage(dbPath);
  const verifiedRefunds=new VerifiedRefundStore(db.db);
+ const refundEvidence=new ReconciliationEvidence(db.db);
  const notifications=new NotificationSubscriptions(db.db,origin,network);
  db.db.exec(`CREATE TABLE IF NOT EXISTS api_sessions(
    token_hash TEXT PRIMARY KEY CHECK(length(token_hash)=64),
@@ -196,6 +198,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     if(!row)throw errors(404,'not_found');
     const progress=verifiedRefunds.progress(row.digest);
     return response(200,{digest:row.digest,...progress,
+      corroboratedRefunds:refundEvidence.forRequest(row.digest),
       note:'Only independently matched finalized transfers count toward verified refunds. Consent alone is not payment.'});
    }
    throw errors(404,'not_found');
