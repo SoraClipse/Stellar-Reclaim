@@ -21,3 +21,10 @@ test('path payments contain separately qualified source asset',async()=>{const p
 test('unsupported contract operations and mismatched muxed addresses fail closed',async()=>{const l=await client().lookup(hash);assert.throws(()=>normalizePayment({...l,operations:[{...p,type:'invoke_host_function'}]},0),e=>e.kind==='unsupported');assert.throws(()=>normalizePayment({...l,operations:[{...p,to_muxed_id:'5'}]},0),e=>e.kind==='malformed');});
 test('multi-operation transaction preserves index',async()=>{const records=[p,{...p,paging_token:'101',amount:'2.0000000'}];const l=await client({[`/transactions/${hash}`]:{...tx,operation_count:2},[`/transactions/${hash}/operations?limit=100`]:{_embedded:{records}}}).lookup(hash);assert.equal(normalizePayment(l,1).operationIndex,1);assert.equal(normalizePayment(l,1).stroops,'20000000');});
 test('reject wrong issuer and ambiguous source',async()=>{const l=await client().lookup(hash);assert.throws(()=>normalizePayment({...l,operations:[{...p,asset_type:'credit_alphanum4',asset_code:'USD',asset_issuer:G.repeat(2)}]},0));assert.throws(()=>normalizePayment({...l,operations:[{...p,from:''}]},0));});
+test('accepts official Horizon HAL JSON on all required endpoints, but rejects HTML',async()=>{
+ const hal={};
+ for(const [path,body] of Object.entries(paths))hal[path]={body,type:'application/hal+json; charset=utf-8'};
+ const found=await client(hal).lookup(hash);
+ assert.equal(normalizePayment(found,0).amount,'12.1234567');
+ await expectKind(client({'/':{body:'<html></html>',type:'text/html'}}).lookup(hash),'malformed');
+});
