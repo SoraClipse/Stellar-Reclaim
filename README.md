@@ -78,6 +78,7 @@ prevented by transactional persistent storage.
 - [Offline signed-request and receipt verification CLI](docs/offline-verification-cli.md)
 - [Recipient-controlled private in-app notifications](docs/recipient-notifications.md)
 - [Accessible request and recipient inbox preview](docs/request-inbox-accessibility.md)
+- [Freighter/Varial Testnet integration and manual release gate](docs/freighter-v2-workspace.md)
 - [Contribution guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Technical security protocol](docs/security-protocol.md)
