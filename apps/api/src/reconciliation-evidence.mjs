@@ -47,7 +47,7 @@ export class ReconciliationEvidence {
   return this.byRequest.all(digest).map(row=>({
    transactionHash:row.transaction_hash,operationIndex:row.operation_index,
    ledgerSequence:row.ledger_sequence,ledgerHash:row.ledger_hash,
-   verification:'two_provider_agreement',providers:[row.primary_provider,row.secondary_provider],
+   verification:'two_provider_agreement',memoBound:true,providers:[row.primary_provider,row.secondary_provider],
    verifiedAt:row.verified_at
   }));
  }
