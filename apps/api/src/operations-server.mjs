@@ -1,9 +1,8 @@
 import {createServer} from 'node:http';
 import {createSecureService} from './secure-service.mjs';
 import {DistributedLimiter} from './distributed-limiter.mjs';
-import {randomUUID,createHash} from 'node:crypto';
-import {statSync,chmodSync,mkdirSync,openSync,closeSync} from 'node:fs';
-import {dirname,resolve} from 'node:path';
+import {randomUUID,timingSafeEqual} from 'node:crypto';
+import {resolve} from 'node:path';
 
 // Explicit opt-in only. A separately configured TLS-terminating reverse
 // proxy MUST connect to this loopback service, never directly to the Internet.
@@ -40,7 +39,8 @@ export function createOperationsServer(config,{now=()=>Date.now()}={}){
    const peer=req.socket.remoteAddress;
    if(!config.allowed.includes(peer))return reply(403,{error:'untrusted_proxy'});
    // A reverse proxy injects this header; strip it from all external requests.
-   if(req.headers['x-reclaim-proxy-secret']!==config.key)return reply(403,{error:'untrusted_proxy'});
+   const presented=req.headers['x-reclaim-proxy-secret'];
+   if(typeof presented!=='string'||Buffer.byteLength(presented)!==Buffer.byteLength(config.key)||!timingSafeEqual(Buffer.from(presented),Buffer.from(config.key)))return reply(403,{error:'untrusted_proxy'});
    if(req.headers.host!==new URL(config.origin).host||req.headers['x-forwarded-proto']!=='https'||req.headers['x-forwarded-host']!==new URL(config.origin).host)return reply(403,{error:'proxy_misconfigured'});
    if(!req.url?.startsWith('/')||req.url.startsWith('//')||req.url.includes('\\'))return reply(400,{error:'invalid_path'});
    path=new URL(req.url,config.origin).pathname;
