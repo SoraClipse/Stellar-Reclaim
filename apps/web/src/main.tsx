@@ -93,7 +93,7 @@ function RouteContent({ route, navigate }: { route: WorkspaceRoute; navigate: (p
     case 'request': return <RecoveryForm />;
     case 'inbox': return <RecipientInboxPreview />;
     case 'recoveries': return <Placeholder title="Recovery receipts" description="Look up recovery status after the secure receipt API is connected. No example data is represented as real." />;
-    case 'receipt': return <Placeholder title="Recovery receipt" description={`Receipt ${route.id} is not loaded. A verified receipt lookup will be added in a separate integration.`} />;
+    case 'receipt': return <Placeholder title="Recovery receipt" description="Receipt details require verified access. No private receipt is loaded in this preview." />;
     case 'not-found': return (
       <section className="panel" role="status">
         <h1 id="page-title" tabIndex={-1}>Page not found</h1>
@@ -115,7 +115,7 @@ function App() {
     <>
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <WorkspaceHeader route={route} navigate={navigate} />
-      <main id="main-content" className="container page-content">
+      <main id="main-content" tabIndex={-1} className="container page-content">
         <div className="safety-notice" role="note"><strong>Important:</strong> {safetyNotice}</div>
         <RouteContent route={route} navigate={navigate} />
         <p className="footer-note">Non-custodial · Testnet-first · No automatic transfers · Not production-ready</p>
