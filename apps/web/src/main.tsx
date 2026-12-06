@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { navigation, resolveRoute, type WorkspaceRoute } from './routes.js';
 import { RecoveryForm } from './components/RecoveryForm.js';
 import { RecipientInboxPreview } from './components/RecipientInboxPreview.js';
+import { WalletWorkspace } from './components/WalletWorkspace.js';
 
 const safetyNotice = 'Stellar payments cannot be reversed. Returning funds is always voluntary. Accepting a recovery request does not transfer funds.';
 
@@ -67,7 +68,7 @@ function Overview({ navigate }: { navigate: (path: string) => void }) {
     <section className="panel hero">
       <p className="eyebrow">TESTNET DEVELOPMENT PREVIEW</p>
       <h1 id="page-title" tabIndex={-1}>A safer way to coordinate voluntary payment recovery.</h1>
-      <p className="lead">Stellar Reclaim helps senders request a return and gives recipients full control over their response. This new workspace is a UI foundation; wallet and API connections are not enabled.</p>
+      <p className="lead">Stellar Reclaim helps senders request a return and gives recipients full control over their response. A secure Testnet wallet flow is available when the pinned Freighter extension and local v2 API are configured. It is not a production service and never reverses payments.</p>
       <button type="button" onClick={() => navigate('/request')}>Explore recovery requests</button>
     </section>
   );
@@ -90,10 +91,10 @@ function Placeholder({ title, description }: { title: string; description: strin
 function RouteContent({ route, navigate }: { route: WorkspaceRoute; navigate: (path: string) => void }) {
   switch (route.kind) {
     case 'home': return <Overview navigate={navigate} />;
-    case 'request': return <RecoveryForm />;
-    case 'inbox': return <RecipientInboxPreview />;
-    case 'recoveries': return <Placeholder title="Recovery receipts" description="Look up recovery status after the secure receipt API is connected. No example data is represented as real." />;
-    case 'receipt': return <Placeholder title="Recovery receipt" description="Receipt details require verified access. No private receipt is loaded in this preview." />;
+    case 'request': return <WalletWorkspace key={route.path} screen="request" />;
+    case 'inbox': return <WalletWorkspace key={route.path} screen="inbox" />;
+    case 'recoveries': return <WalletWorkspace key={route.path} screen="recoveries" />;
+    case 'receipt': return <Placeholder title="Recovery receipt" description="Receipt details require verified access. Connect your wallet and enter the 64-character request digest on the Recoveries screen. No private receipt is loaded automatically." />;
     case 'not-found': return (
       <section className="panel" role="status">
         <h1 id="page-title" tabIndex={-1}>Page not found</h1>
