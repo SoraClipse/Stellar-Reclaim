@@ -41,7 +41,9 @@ export function buildUnsignedTestnetPayment(input:UnsignedTestnetPayment):BuiltT
 }
 /** Hardened Horizon validation remains the source of truth for finalized evidence. */
 export class StellarSdkTestnetAdapter {
-  constructor(private readonly ledger:StellarLedgerClient=new StellarLedgerClient('testnet')) {
+  private readonly ledger:StellarLedgerClient;
+  constructor(ledger:StellarLedgerClient=new StellarLedgerClient('testnet')) {
+    this.ledger=ledger;
     if(ledger.network!=='testnet')throw new LedgerError('network_mismatch','Testnet-only adapter');
   }
   async payment(hash:string,operationIndex:number):Promise<Payment> {
