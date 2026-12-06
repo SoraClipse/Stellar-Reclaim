@@ -108,7 +108,9 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     const payment=normalizePayment(lookup,signed.operationIndex);
     if(payment.type!=='payment')throw errors(422,'unsupported_payment_type');
     const saved=await verifyRecoveryRequest({request:signed,signature:body.signature,lookup,domain:origin,now:now(),store:db,signatureVerifier:verifySep53AccountSignature});
-    notifications.enqueue({recipient:signed.recipient,digest:saved.digest,now:now()});
+    // The recovery request has already committed; do not report failure if the optional notice queue is unavailable.
+    try{notifications.enqueue({recipient:signed.recipient,digest:saved.digest,now:now()});}
+    catch{console.error('Notification enqueue unavailable; recovery request was saved');}
     return response(201,{digest:saved.digest,status:'requested',refundVerified:false});
    }
    if(request.method==='POST'&&url.pathname==='/v2/notifications/subscription'){
