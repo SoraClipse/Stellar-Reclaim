@@ -76,7 +76,8 @@ test('network change, signer substitution, account switch and wallet rejection f
 test('direct payment inspection verifies network, finality, classic identity, and exact amounts',async()=>{
  const found=await inspectTestnetPayment(tx,0,mockHorizon());
  assert.deepEqual(found,payment);
- assert.equal(exactAmount('4.25000010'),'4.2500001');
+ assert.equal(exactAmount('4.2500000'),'4.25');
+ assert.throws(()=>exactAmount('4.25000010'),/Invalid decimal amount/);
  await assert.rejects(inspectTestnetPayment(tx,-1,mockHorizon()));
  await assert.rejects(inspectTestnetPayment(tx,0,async()=>Response.json({network_passphrase:'Public Global Stellar Network ; September 2015'})));
  await assert.rejects(inspectTestnetPayment(tx,0,mockHorizon({...payment,amount:'0'})));
