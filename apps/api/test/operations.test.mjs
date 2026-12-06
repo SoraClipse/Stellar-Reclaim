@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,statSync,writeFileSync,chmodSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {DistributedLimiter} from '../src/distributed-limiter.mjs';
+import {RecoveryStorage} from '../src/storage.mjs';
+import {backupDatabase,verifyDatabase} from '../../../scripts/ops-backup.mjs';
+import {deploymentConfig,createOperationsServer} from '../src/operations-server.mjs';
+
+const temp=fn=>{const root=mkdtempSync(join(tmpdir(),'ops35-'));try{return fn(root);}finally{rmSync(root,{recursive:true,force:true});}};
+const secret='A'.repeat(48);
+const config=root=>({RECLAIM_DEPLOYMENT:'tls-proxy',RECLAIM_ORIGIN:'https://recover.example.org',RECLAIM_DB_PATH:join(root,'data.db'),RECLAIM_LIMIT_DB_PATH:join(root,'rate.db'),RECLAIM_PROXY_PEERS:'127.0.0.1',RECLAIM_PROXY_SHARED_SECRET:secret});
+
+test('explicit secure deployment refuses public bypass and missing trusted proxy settings',()=>temp(root=>{
+ const env=config(root);
+ assert.equal(deploymentConfig(env).origin,'https://recover.example.org');
+ assert.throws(()=>deploymentConfig({...env,RECLAIM_ORIGIN:'http://recover.example.org'}),/HTTPS/);
+ assert.throws(()=>deploymentConfig({...env,RECLAIM_DEPLOYMENT:''}),/Explicit/);
+ assert.throws(()=>deploymentConfig({...env,RECLAIM_PROXY_PEERS:'0.0.0.0'}),/loopback/);
+ assert.throws(()=>deploymentConfig({...env,RECLAIM_PROXY_SHARED_SECRET:'bad'}),/secret/);
+ assert.throws(()=>deploymentConfig({...env,RECLAIM_LIMIT_DB_PATH:env.RECLAIM_DB_PATH}),/Separate/);
+}));
+
+test('shared limiter spans instances, resets windows and refuses database contention',()=>temp(root=>{
+ let time=1000;
+ const file=join(root,'rate.db'),a=new DistributedLimiter(file,{now:()=>time}),b=new DistributedLimiter(file,{now:()=>time});
+ try{
+  assert.equal(a.check('endpoint','wallet-A',2,60_000),true);
+  assert.equal(b.check('endpoint','wallet-A',2,60_000),true);
+  assert.equal(a.check('endpoint','wallet-A',2,60_000),false);
+  assert.equal(b.check('endpoint','wallet-B',2,60_000),true);
+  a.db.exec('BEGIN IMMEDIATE');
+  assert.equal(b.check('endpoint','wallet-X',2,60_000),false,'lock errors must fail closed');
+  a.db.exec('ROLLBACK');
+  time+=60_001;
+  assert.equal(b.check('endpoint','wallet-A',2,60_000),true);
+ }finally{a.close();b.close();}
+}));
+
+test('database backup survives restart and restores verified records',()=>temp(root=>{
+ const source=join(root,'data.db'),destination=join(root,'backup.db');
+ const db=new RecoveryStorage(source);
+ db.issueChallenge({network:'testnet',account:'wallet',nonce:'a'.repeat(64),expiresAt:1900000000});
+ db.close();
+ assert.equal((statSync(source).mode&0o077),0);
+ backupDatabase(source,destination);
+ assert.equal(verifyDatabase(destination),true);
+ const restored=new RecoveryStorage(destination);
+ try{assert.equal(restored.db.prepare('SELECT count(*) n FROM wallet_challenges').get().n,1);}
+ finally{restored.close();}
+ assert.throws(()=>backupDatabase(source,destination),/overwrite/);
+ chmodSync(destination,0o644);
+ assert.throws(()=>verifyDatabase(destination),/permissions/);
+}));
+
+test('operations server rejects untrusted proxy and accepts authenticated health', {timeout:12000},async()=>{
+ const root=mkdtempSync(join(tmpdir(),'ops35-http-'));
+ const cfg=deploymentConfig(config(root));
+ const ops=createOperationsServer(cfg);
+ try{
+  await new Promise(resolve=>ops.server.listen(0,'127.0.0.1',resolve));
+  const address='http://127.0.0.1:'+ops.server.address().port;
+  const raw=await fetch(address+'/health');assert.equal(raw.status,403);
+  const headers={host:'recover.example.org','x-forwarded-proto':'https','x-forwarded-host':'recover.example.org','x-reclaim-proxy-secret':secret};
+  const ok=await fetch(address+'/health',{headers});
+  assert.equal(ok.status,200);
+  assert.equal(ok.headers.get('strict-transport-security')?.includes('max-age'),true);
+  const bad=await fetch(address+'/health',{headers:{...headers,'x-forwarded-proto':'http'}});
+  assert.equal(bad.status,403);
+ }finally{await ops.close();rmSync(root,{recursive:true,force:true});}
+});
