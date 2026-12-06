@@ -27,6 +27,8 @@ export function deploymentConfig(env){
  if(env.RECLAIM_NETWORK&&env.RECLAIM_NETWORK!=='testnet')throw Error('Testnet only');
  return {origin:expected.origin,dbPath:resolve(dbPath),limitPath:resolve(limitPath),port,allowed,key};
 }
+const tracedPaths=new Set(['/health','/v2/challenges','/v2/auth','/v2/requests','/v2/inbox','/v2/refunds','/v2/decisions','/v2/notifications','/v2/notifications/subscription','/v2/notifications/ack']);
+export function redactedRoute(path){return tracedPaths.has(path)?path:/^\/v2\/receipts\/[0-9a-f]{64}$/.test(path)?'/v2/receipts/:digest':'other';}
 export function createOperationsServer(config,{now=()=>Date.now()}={}){
  const limiter=new DistributedLimiter(config.limitPath,{now});
  let service;
@@ -51,9 +53,8 @@ export function createOperationsServer(config,{now=()=>Date.now()}={}){
    const clientIp=req.headers['x-reclaim-client-ip'];
    if(typeof clientIp!=='string'||!isIP(clientIp))return reply(403,{error:'proxy_misconfigured'});
    if(!req.url?.startsWith('/')||req.url.startsWith('//')||req.url.includes('\\'))return reply(400,{error:'invalid_path'});
-   path=new URL(req.url,config.origin).pathname;
-   // Never include user-controlled path segments or receipt digests in logs.
-   path=path.startsWith('/v2/receipts/')?'/v2/receipts/:digest':path;
+   // Never include arbitrary user-controlled path segments or receipt digests in logs.
+   path=redactedRoute(new URL(req.url,config.origin).pathname);
    if(!['GET','HEAD','POST'].includes(method))return reply(405,{error:'method_not_allowed'});
    if(!limiter.check('ip',clientIp,120,60_000)||!limiter.check('endpoint',clientIp+'|'+method+'|'+path,40,60_000))return reply(429,{error:'rate_limited'});
    const chunks=[];let size=0;
