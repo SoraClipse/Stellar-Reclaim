@@ -62,9 +62,11 @@ test('operations server rejects untrusted proxy and accepts authenticated health
   await new Promise(resolve=>ops.server.listen(0,'127.0.0.1',resolve));
   const address='http://127.0.0.1:'+ops.server.address().port;
   const raw=await fetch(address+'/health');assert.equal(raw.status,403);
-  const headers={host:'recover.example.org','x-forwarded-proto':'https','x-forwarded-host':'recover.example.org','x-reclaim-proxy-secret':secret};
+  const headers={host:'recover.example.org','x-forwarded-proto':'https','x-forwarded-host':'recover.example.org','x-reclaim-proxy-secret':secret,'x-reclaim-client-ip':'203.0.113.40'};
   const ok=await fetch(address+'/health',{headers});
   assert.equal(ok.status,200);
+  const missingClientIp=await fetch(address+'/health',{headers:{...headers,'x-reclaim-client-ip':''}});
+  assert.equal(missingClientIp.status,403);
   assert.equal(ok.headers.get('strict-transport-security')?.includes('max-age'),true);
   const bad=await fetch(address+'/health',{headers:{...headers,'x-forwarded-proto':'http'}});
   assert.equal(bad.status,403);
