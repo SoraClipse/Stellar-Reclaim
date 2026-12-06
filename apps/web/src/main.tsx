@@ -94,7 +94,7 @@ function RouteContent({ route, navigate }: { route: WorkspaceRoute; navigate: (p
     case 'request': return <WalletWorkspace key={route.path} screen="request" />;
     case 'inbox': return <WalletWorkspace key={route.path} screen="inbox" />;
     case 'recoveries': return <WalletWorkspace key={route.path} screen="recoveries" />;
-    case 'receipt': return <Placeholder title="Recovery receipt" description="For a verified refund receipt, connect your wallet and enter the 64-character request digest on the Recoveries screen. No private receipt is loaded automatically." />;
+    case 'receipt': return <Placeholder title="Recovery receipt" description="Receipt details require verified access. Connect your wallet and enter the 64-character request digest on the Recoveries screen. No private receipt is loaded automatically." />;
     case 'not-found': return (
       <section className="panel" role="status">
         <h1 id="page-title" tabIndex={-1}>Page not found</h1>
