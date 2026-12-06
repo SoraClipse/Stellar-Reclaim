@@ -1,4 +1,4 @@
-import {FreighterWallet,TESTNET_PASSPHRASE,randomHex,decodeClassicAccount} from './freighter-client.js';
+import {FreighterWallet,TESTNET_PASSPHRASE,randomHex,decodeClassicAccount} from './freighter-client.ts';
 export interface DirectPayment {
   transactionHash:string;operationIndex:number;source:string;destination:string;
   amount:string;asset:{type:'native'}|{type:'credit';code:string;issuer:string};
