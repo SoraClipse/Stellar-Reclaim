@@ -69,6 +69,14 @@ export async function runAutomaticRefundBatch({
   const source={readAfter:async(after,limit)=>{
    const [a,b]=await Promise.all([primary.source.readAfter(after,limit),secondary.source.readAfter(after,limit)]);
    assertPages(a,b);
+   // Refuse any provider page that skips or reorders the next expected ledger
+   // before spending time on the optional refund-candidate lookups.
+   let expected=after+1;
+   for(const frame of a.ledgers){
+    if(frame.sequence!==expected)
+     throw new AutomaticRefundError(frame.sequence<expected?'ledger_reordered':'ledger_gap');
+    expected++;
+   }
    const planned=[];
    for(const frame of a.ledgers){
     for(const payment of frame.payments){
