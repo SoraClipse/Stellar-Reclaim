@@ -7,7 +7,7 @@ export type WorkspaceRoute =
   | { readonly kind: 'not-found'; readonly path: string };
 
 export const navigation = [
-  { path: '/', label: 'Overview' },
+  { path: '/app', label: 'Overview' },
   { path: '/request', label: 'Request recovery' },
   { path: '/inbox', label: 'Inbox' },
   { path: '/recoveries', label: 'Receipts' },
@@ -15,7 +15,7 @@ export const navigation = [
 
 export function resolveRoute(pathname: string): WorkspaceRoute {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  if (path === '/') return { kind: 'home', path: '/' };
+  if (path === '/' || path === '/app') return { kind: 'home', path: path === '/' ? '/' : '/app' };
   if (path === '/request') return { kind: 'request', path };
   if (path === '/inbox') return { kind: 'inbox', path };
   if (path === '/recoveries') return { kind: 'recoveries', path };

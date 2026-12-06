@@ -18,6 +18,7 @@ const assets = new Map([
   ['/main.js', ['main.js', 'text/javascript; charset=utf-8']],
   ['/routes.js', ['routes.js', 'text/javascript; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
+  ['/landing.css', ['landing.css', 'text/css; charset=utf-8']],
   ['/request-accessibility.js', ['request-accessibility.js', 'text/javascript; charset=utf-8']],
   ['/freighter-client.js', ['freighter-client.js', 'text/javascript; charset=utf-8']],
   ['/reclaim-v2-client.js', ['reclaim-v2-client.js', 'text/javascript; charset=utf-8']],
@@ -73,8 +74,9 @@ const requestHandler = async (req, res) => {
   if (path.startsWith('/v1/') || path.startsWith('//') || path.includes('..')) {
     res.writeHead(404);res.end();return;
   }
-  const target = assets.get(path) ?? (path === '/' || /^\/(request|inbox|recoveries)(\/[^/]*)?\/?$/.test(path)
-    ? ['index.html', 'text/html; charset=utf-8'] : null);
+  const target = assets.get(path) ?? (path === '/' ? ['landing.html', 'text/html; charset=utf-8']
+    : path === '/app' || /^\/(request|inbox|recoveries)(\/[^/]*)?\/?$/.test(path)
+      ? ['index.html', 'text/html; charset=utf-8'] : null);
   if (!target) {res.writeHead(404);res.end();return;}
   try {
     const filename = resolve(root, target[0]);
