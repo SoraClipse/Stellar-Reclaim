@@ -1,0 +1,15 @@
+# Replace this host before deployment. Caddy obtains/renews certificates.
+# Configure RECLAIM_PROXY_SHARED_SECRET for the Caddy service using a
+# root-protected environment file, never a checked-in literal secret.
+recover.example.org {
+  encode zstd gzip
+
+  # Inbound client-supplied trust headers are replaced before forwarding.
+  reverse_proxy 127.0.0.1:8787 {
+    header_up Host recover.example.org
+    header_up X-Forwarded-Proto https
+    header_up X-Forwarded-Host recover.example.org
+    header_up X-Reclaim-Client-IP {remote_host}
+    header_up X-Reclaim-Proxy-Secret {$RECLAIM_PROXY_SHARED_SECRET}
+  }
+}
