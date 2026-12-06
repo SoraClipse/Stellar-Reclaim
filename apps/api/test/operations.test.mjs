@@ -9,6 +9,8 @@ import {RecoveryStorage} from '../src/storage.mjs';
 import {backupDatabase,verifyDatabase} from '../../../scripts/ops-backup.mjs';
 import {pruneExpiredCredentials} from '../../../scripts/ops-maintenance.mjs';
 import {deploymentConfig,createOperationsServer} from '../src/operations-server.mjs';
+import {checkTestnetProvider} from '../src/provider-health.mjs';
+import {PASSPHRASE} from '../../../packages/core/src/index.ts';
 
 const temp=fn=>{const root=mkdtempSync(join(tmpdir(),'ops35-'));try{return fn(root);}finally{rmSync(root,{recursive:true,force:true});}};
 const secret='A'.repeat(48);
@@ -101,4 +103,16 @@ test('shared limiter is atomic across independent worker processes',()=>temp(roo
  const args=['--experimental-strip-types','--input-type=module','-e',code];
  assert.equal(execFileSync(process.execPath,args,{encoding:'utf8'}),'true');
  assert.equal(execFileSync(process.execPath,args,{encoding:'utf8'}),'false');
+}));
+
+test('provider health probe verifies Testnet passphrase and fails closed on outages',async()=>{
+ const url='https://horizon-testnet.example/';
+ assert.throws(()=>checkTestnetProvider({url:'http://internal.example/'}),/HTTPS/);
+ const good=await checkTestnetProvider({url,fetcher:async()=>new Response(JSON.stringify({network_passphrase:PASSPHRASE.testnet,horizon_version:'x'}),{status:200})});
+ assert.equal(good.healthy,true);
+ const wrong=await checkTestnetProvider({url,fetcher:async()=>new Response(JSON.stringify({network_passphrase:'Public Global Stellar Network ; September 2015',horizon_version:'x'}),{status:200})});
+ assert.equal(wrong.healthy,false);
+ assert.equal(wrong.reason,'network_mismatch');
+ const offline=await checkTestnetProvider({url,fetcher:async()=>{throw Error('private upstream details');}});
+ assert.deepEqual({...offline,durationMs:0},{healthy:false,network:'testnet',durationMs:0,reason:'provider_unavailable'});
 }));
