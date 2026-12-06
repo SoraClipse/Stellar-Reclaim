@@ -1,0 +1,21 @@
+name: Issue 34 branch verification
+on:
+  push:
+    branches:
+      - feat/issue-34-provider-checked-refund-worker
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - name: Verify source, typecheck, tests and build
+        run: bash scripts/verify.sh
