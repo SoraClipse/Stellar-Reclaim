@@ -36,7 +36,7 @@ export function decisionSigningBytes({domain,network,digest,decision,nonce}){
  return new TextEncoder().encode('stellar-reclaim.recipient-consent.v1\n'+PASSPHRASE[network]+'\n'+JSON.stringify({domain,network,digest,decision,nonce}));
 }
 /** A durable DB is mandatory. Mocked ledger clients are only allowed via dependency injection in tests. */
-export function createSecureService({dbPath,origin,network='testnet',ledgerFactory=n=>new StellarLedgerClient(n),secondaryLedgerFactory=null,now=()=>Math.floor(Date.now()/1000)}){
+export function createSecureService({dbPath,origin,network='testnet',ledgerFactory=n=>new StellarLedgerClient(n),secondaryLedgerFactory=null,now=()=>Math.floor(Date.now()/1000),sharedLimiter=null}){
  if(!dbPath||dbPath===':memory:')throw new Error('RECLAIM_DB_PATH must be a durable SQLite file');
  assertDomain(origin);
  if(network!=='testnet')throw new Error('Only testnet is enabled until verified mainnet readiness');
@@ -57,7 +57,10 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
  const listRequests=db.db.prepare(`SELECT r.digest,r.canonical_json,r.created_at,d.decision
   FROM recovery_requests r LEFT JOIN recipient_decisions d ON d.request_digest=r.digest
   WHERE r.recipient=? AND r.network=? ORDER BY r.created_at DESC LIMIT 100`);
- const limiter=(scope,identity,limit,window)=>throttle('secure:'+scope,identity,limit,window);
+ const limiter=(scope,identity,limit,window)=>{
+  if(sharedLimiter){if(!sharedLimiter.check('secure:'+scope,String(identity),limit,window))throw errors(429,'rate_limited');}
+  else throttle('secure:'+scope,identity,limit,window);
+ };
  const principal=request=>{
   const match=/^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization')??'');
   if(!match)throw errors(401,'authentication_required');

@@ -26,5 +26,7 @@ jobs:
           key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Reproducible verification (no external wallet secrets)
         run: bash scripts/verify.sh
+      - name: Ops staging smoke and recovery checks
+        run: node --experimental-strip-types --test apps/api/test/operations.test.mjs
       - name: Dependency audit
         run: corepack pnpm audit --audit-level high
