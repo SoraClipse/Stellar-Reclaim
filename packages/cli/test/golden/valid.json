@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "mode": "offline",
+  "network": "testnet",
+  "domain": "https://reclaim.example",
+  "requestDigest": "cc60b40ff447595439e3ecf805d17e691cc0dbef55b2c64d7d0d887558a84568",
+  "requestSignatureValid": true,
+  "receiptAttestationsVerified": 1,
+  "attestedAmountStroops": "55000000",
+  "ledgerFinalityVerified": false,
+  "refundSettled": false,
+  "notice": "Signatures and attestations verified offline; Stellar transaction finality and actual refund settlement NOT verified."
+}
