@@ -114,7 +114,7 @@ test('Horizon adapter verifies Testnet passphrase, ledger sequence and payment l
 
 test('opt-in runner opens durable SQLite and resumes from its own checkpoint',async()=>{
   const f=fixture();try{
-    const source={readAfter:async after=>({head:11,ledgers:after===9?[L(10,[P()])]:[]})};
+    const source={readAfter:async after=>({head:10,ledgers:after===9?[L(10,[P()])]:[]})};
     const first=await runLedgerObserverOnce({dbPath:f.path,startLedger:10,now:100,source});
     assert.equal(first.status,'advanced');
     const second=await runLedgerObserverOnce({dbPath:f.path,startLedger:10,now:110,source});
