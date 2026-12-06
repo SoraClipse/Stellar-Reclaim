@@ -130,11 +130,11 @@ test('secondary provider timeout fails closed without changing durable state',as
 test('overpayment of 4+6+6 rolls back all credit and checkpoint together',async()=>{
  const f=fixture();try{
   const extra=payment(H(103),'6',B,A);
-  const p=providers([frame(10,[first,second,extra])]);
+  const p=providers([frame(10,[first]),frame(11,[second,extra])]);
   // Model a genuine later extra operation in the same ledger.
   for(const client of [p.primary.client,p.secondary.client]){
    const lookupBefore=client.lookup;
-   client.lookup=async hash=>hash===extra.transactionHash?lookup(extra,10):lookupBefore(hash);
+   client.lookup=async hash=>hash===extra.transactionHash?lookup(extra,11):lookupBefore(hash);
   }
   await assert.rejects(()=>run(f,p),{code:'overpayment'});
   const db=f.open();
