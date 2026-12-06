@@ -25,3 +25,22 @@ h1{font-size:clamp(2rem,4vw,3.35rem);line-height:1.15;letter-spacing:-.035em;max
 .empty-state p{color:#536c7f;line-height:1.65;margin-bottom:0}
 .footer-note{margin:25px 0;color:#6c7f8e;font-size:.85rem;text-align:center}
 @media(max-width:720px){.header-inner{align-items:flex-start}.nav-links{width:100%;gap:4px}.nav-links a{padding:8px}.page-content{padding-top:20px}}
+.skip-link{position:absolute;left:12px;top:-120px;z-index:100;background:#fff;color:#102c45;padding:12px;border:3px solid #0b86ba;border-radius:6px}
+.skip-link:focus{top:10px}
+.form-field{margin-bottom:20px;max-width:100%;min-width:0}
+.form-field label{display:block;font-weight:700;margin-bottom:6px}
+.form-field input{width:100%;max-width:100%;min-height:44px;padding:12px;border:2px solid #708699;border-radius:8px;font:inherit}
+.form-field input[aria-invalid="true"]{border-color:#9d2836}
+.field-hint{font-size:.92rem;color:#455e72;margin:4px 0 8px}
+.field-error{color:#8b1929;font-weight:700;margin:8px 0}
+.form-feedback{min-height:1.5em;margin:16px 0}
+.draft-review{margin-top:24px;background:#f6f9fc;border:1px solid #b8cbd8;padding:20px;border-radius:10px}
+.draft-review dt{font-weight:700}
+.draft-review dd{margin:0 0 14px;overflow-wrap:anywhere}
+.identifier{font-family:ui-monospace,monospace;overflow-wrap:anywhere;word-break:break-word}
+.panel{min-width:0;overflow-wrap:anywhere}
+button,input,a{min-height:44px}
+input:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid #0b86ba;outline-offset:3px}
+button:disabled{background:#566a76;cursor:not-allowed}
+@media(max-width:420px){.container{width:calc(100% - 24px)}.panel{padding:18px}.nav-links{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.nav-links a{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center}.brand{white-space:normal}.draft-review{padding:12px}.form-field input{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

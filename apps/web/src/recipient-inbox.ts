@@ -97,34 +97,66 @@ export class RecipientInbox {
 /** Caller must unmount or refresh on wallet/session changes. */
 export function mountRecipientInbox(root: HTMLElement, inbox: RecipientInbox): () => void {
   let disposed = false;
-  const add = (tag: string, text: string) => {
-    const el = root.ownerDocument.createElement(tag); el.textContent = text; root.append(el); return el;
+  let pending = false;
+  const doc = root.ownerDocument;
+  const add = (parent: HTMLElement, tag: string, text: string) => {
+    const el = doc.createElement(tag);
+    el.textContent = text;
+    parent.append(el);
+    return el;
   };
-  const render = (message = '', pending = false) => {
+  const render = (message = '', kind: 'status' | 'error' = 'status') => {
     if (disposed) return;
     root.replaceChildren();
-    add('h2', 'Recipient inbox · Stellar Testnet');
-    add('p', 'Acceptance records consent only. It does not transfer funds or reverse a payment.');
-    const status = add('p', message); status.setAttribute('role', 'status');
+    const heading = add(root, 'h2', 'Recipient inbox · Stellar Testnet');
+    heading.id = 'authenticated-inbox-title';
+    root.setAttribute('aria-labelledby', heading.id);
+    add(root, 'p', 'Acceptance records consent only. It does not transfer funds or reverse a payment.');
+    const status = add(root, 'p', message);
+    status.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    status.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
+    status.setAttribute('aria-atomic', 'true');
+    status.setAttribute('tabindex', '-1');
     const items = inbox.snapshot;
-    if (!items.length && !message) add('p', 'No recipient requests available.');
-    for (const item of items) {
-      add('p', item.transactionHash + ' · Operation ' + item.operationIndex + ' · ' + item.requestedAmount +
-        ' ' + (item.asset.type === 'native' ? 'XLM' : item.asset.code + ' / ' + item.asset.issuer) + ' · ' + item.status);
-      if (item.status !== 'requested') continue;
+    if (!items.length && !message) add(root, 'p', 'No recipient requests available.');
+    items.forEach((item, index) => {
+      const section = add(root, 'section', '');
+      const label = add(section, 'h3', 'Request ' + (index + 1));
+      label.id = 'inbox-request-' + index;
+      const asset = item.asset.type === 'native' ? 'XLM' : item.asset.code + ' / ' + item.asset.issuer;
+      const detail = add(section, 'p', item.transactionHash + ' · Operation ' + item.operationIndex +
+        ' · ' + item.requestedAmount + ' ' + asset + ' · ' + item.status);
+      detail.className = 'identifier';
+      if (item.status !== 'requested') return;
       for (const decision of ['accept', 'decline'] as const) {
-        const button = add('button', decision === 'accept' ? 'Accept (consent only)' : 'Decline') as HTMLButtonElement;
-        button.type = 'button'; button.disabled = pending;
+        const button = add(section, 'button', decision === 'accept' ? 'Accept (consent only)' : 'Decline') as HTMLButtonElement;
+        button.type = 'button';
+        button.disabled = pending;
+        button.setAttribute('aria-describedby', label.id);
+        button.setAttribute('aria-label', (decision === 'accept' ? 'Accept' : 'Decline') + ' request ' +
+          (index + 1) + (decision === 'accept' ? ', consent only' : ''));
         button.onclick = async () => {
           if (disposed || pending) return;
-          render('Awaiting wallet signature…', true);
-          try { await inbox.decide(item.digest, decision); render('Decision recorded. No funds transferred.'); }
-          catch { render('Decision not confirmed. Refresh before retrying.'); }
+          pending = true;
+          render('Awaiting wallet signature…');
+          try {
+            await inbox.decide(item.digest, decision);
+            if (disposed) return;
+            pending = false;
+            const next = render('Decision recorded. No funds transferred.');
+            next?.focus();
+          } catch {
+            if (disposed) return;
+            pending = false;
+            const next = render('Decision not confirmed. Refresh before retrying.', 'error');
+            next?.focus();
+          }
         };
       }
-    }
+    });
+    return status;
   };
   render('Loading authenticated inbox…');
-  void inbox.load().then(() => render(), () => render('Unable to load authenticated inbox.'));
-  return () => { disposed = true; inbox.clear(); root.replaceChildren(); };
+  void inbox.load().then(() => render(), () => render('Unable to load authenticated inbox.', 'error'));
+  return () => { disposed = true; inbox.clear(); root.replaceChildren(); root.removeAttribute('aria-labelledby'); };
 }

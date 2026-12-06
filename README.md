@@ -76,6 +76,7 @@ prevented by transactional persistent storage.
 - [Opt-in real Testnet verification (evidence pending)](docs/verification/testnet.md)
 - [Offline signed-request and receipt verification CLI](docs/offline-verification-cli.md)
 - [Recipient-controlled private in-app notifications](docs/recipient-notifications.md)
+- [Accessible request and recipient inbox preview](docs/request-inbox-accessibility.md)
 - [Contribution guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Technical security protocol](docs/security-protocol.md)
