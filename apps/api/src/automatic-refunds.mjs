@@ -94,7 +94,11 @@ export async function runAutomaticRefundBatch({
      ]);
      if(!isDeepStrictEqual(payment,observed)||!sameRequestPayment(original,request))
       throw new ProviderDisagreement();
-     const originalLookup=await primary.client.lookup(request.transactionHash);
+     const [originalLookup,refundLookup]=await Promise.all([
+      primary.client.lookup(request.transactionHash),primary.client.lookup(payment.transactionHash)
+     ]);
+     if(refundLookup.transaction.ledger!==frame.sequence)
+      throw new AutomaticRefundError('observed_ledger_mismatch');
      if(originalLookup.transaction.ledger>=frame.sequence)
       throw new AutomaticRefundError('refund_precedes_original_payment');
      const matchedRefund=matchVoluntaryRefund(original,observed,request.returnDestination);
