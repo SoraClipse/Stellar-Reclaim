@@ -70,6 +70,7 @@ prevented by transactional persistent storage.
 
 ## Documentation
 
+- [Resumable read-only Testnet ledger observer](docs/operations/reconciliation-worker.md) — opt-in, bounded, and **not** automatic refund settlement.
 - [Authenticated SQLite Testnet API and launch gates](docs/operations/secure-api.md)
 - [Development and deployment operations](docs/operations/deployment.md)
 - [Opt-in real Testnet verification (evidence pending)](docs/verification/testnet.md)
