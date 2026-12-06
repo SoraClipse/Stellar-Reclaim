@@ -28,5 +28,10 @@
   "dependencies": {
     "@stellar/varial-sdk": "7.0.0",
     "@stellar/stellar-sdk": "16.4.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "axios": "1.20.0"
+    }
   }
 }
