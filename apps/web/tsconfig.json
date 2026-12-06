@@ -11,19 +11,14 @@
     "skipLibCheck": true,
     "noUncheckedIndexedAccess": true,
     "jsx": "react",
-    "rootDir": "src",
+    "rootDir": "../..",
     "outDir": "../../dist/web",
     "noEmitOnError": true,
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true
   },
   "include": [
-    "src/main.tsx",
-    "src/routes.ts",
-    "src/components/*.tsx",
-    "src/request-accessibility.ts",
-    "src/freighter-client.ts",
-    "src/reclaim-v2-client.ts",
-    "src/react-shim.d.ts"
+    "src/**/*.ts",
+    "src/**/*.tsx"
   ]
 }

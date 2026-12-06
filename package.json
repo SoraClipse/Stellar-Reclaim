@@ -18,7 +18,8 @@
     "example": "node --experimental-strip-types packages/core/src/cli.ts",
     "api": "node --experimental-strip-types apps/api/src/server.mjs",
     "offline:verify": "node --experimental-strip-types packages/cli/src/run.mjs",
-    "load:local": "node --experimental-strip-types tests/load/recovery-api.ts"
+    "load:local": "node --experimental-strip-types tests/load/recovery-api.ts",
+    "reconcile:verified:once": "node --experimental-strip-types scripts/reconcile-refunds-once.mjs"
   },
   "devDependencies": {
     "typescript": "5.8.3"

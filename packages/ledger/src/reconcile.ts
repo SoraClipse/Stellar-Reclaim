@@ -1,5 +1,5 @@
 import {PASSPHRASE} from '../../core/src/index.ts';
-import {StellarLedgerClient, type FetchLike} from './client.ts';
+import {StellarLedgerClient, isTrustedPublicHorizonOrigin, type FetchLike} from './client.ts';
 import {normalizePayment, type Payment} from './normalize.ts';
 
 const HASH = /^[0-9a-f]{64}$/;
@@ -91,12 +91,12 @@ export class HorizonLedgerPageSource implements LedgerPageSource {
   private readonly origin:string;
   private readonly transport:FetchLike;
   private readonly client:StellarLedgerClient;
-  constructor(options:{transport?:FetchLike;origin?:string;client?:StellarLedgerClient}={}) {
+  constructor(options:{transport?:FetchLike;origin?:string;client?:StellarLedgerClient;trustedSecondaryOrigin?:boolean}={}) {
     this.origin=options.origin??'https://horizon-testnet.stellar.org';
-    if(this.origin!=='https://horizon-testnet.stellar.org'&&!/^https:\/\/127\.0\.0\.1:[0-9]+$/.test(this.origin))
+    if(this.origin!=='https://horizon-testnet.stellar.org'&&!/^https:\/\/127\.0\.0\.1:[0-9]+$/.test(this.origin)&&!(options.trustedSecondaryOrigin===true&&isTrustedPublicHorizonOrigin(this.origin)))
       throw new ReconciliationError('invalid_config','Only pinned Testnet Horizon or HTTPS loopback fixture allowed');
     this.transport=options.transport??fetch;
-    this.client=options.client??new StellarLedgerClient('testnet',this.transport,2,7000,this.origin==='https://horizon-testnet.stellar.org'?undefined:this.origin);
+    this.client=options.client??new StellarLedgerClient('testnet',this.transport,2,7000,this.origin==='https://horizon-testnet.stellar.org'?undefined:this.origin,options.trustedSecondaryOrigin===true);
     if(this.client.network!=='testnet')throw new ReconciliationError('invalid_config','Cross-network ledger client');
   }
   private async get(path:string):Promise<Record<string,unknown>> {
