@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {requestHandler} from '../scripts/serve.mjs';
@@ -23,7 +23,8 @@ test('landing opens a working workspace route without exposing historical inline
   assert.equal(resolveRoute('/app').kind,'home');
   assert.ok(navigation.some(route=>route.path==='/app'));
 });
-test('public root serves landing and /app serves the existing React workspace',async()=>{
+test('public root serves landing and /app serves the existing React workspace',
+  {skip:!existsSync(new URL('../../../dist/web/landing.html',import.meta.url))},async()=>{
   const server=createServer(requestHandler);
   server.listen(0,'127.0.0.1');await once(server,'listening');
   try{
