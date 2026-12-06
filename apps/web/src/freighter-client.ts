@@ -16,8 +16,8 @@ export const TESTNET_PASSPHRASE='Test SDF Network ; September 2015';
 const PREFIX='Stellar Signed Message:\n';
 const ALPHABET='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export class BrowserWalletError extends Error {
-  constructor(readonly code:'unavailable'|'wrong_network'|'wrong_account'|'cancelled'|'invalid_signature'|'unsupported'|'invalid_response',
-    message:string){super(message);this.name='BrowserWalletError';}
+  readonly code:'unavailable'|'wrong_network'|'wrong_account'|'cancelled'|'invalid_signature'|'unsupported'|'invalid_response';
+  constructor(code:BrowserWalletError['code'],message:string){super(message);this.name='BrowserWalletError';this.code=code;}
 }
 function unwrapped<T extends {error?:{message?:string}}>(result:T):T{
   if(result?.error)throw new BrowserWalletError('cancelled','The wallet declined or could not complete the operation.');
@@ -81,7 +81,8 @@ export function randomHex():string {
 }
 export class FreighterWallet {
   readonly account:string;
-  private constructor(private readonly api:FreighterApi,account:string){this.account=account;}
+  private readonly api:FreighterApi;
+  private constructor(api:FreighterApi,account:string){this.api=api;this.account=account;}
   private static async checkNetwork(api:FreighterApi):Promise<void>{
     const result=unwrapped(await api.getNetwork());
     if(result.network!=='TESTNET'||result.networkPassphrase!==TESTNET_PASSPHRASE)
