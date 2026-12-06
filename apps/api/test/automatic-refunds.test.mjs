@@ -24,7 +24,8 @@ const first=payment(FIRST,'4',B,A);
 const second=payment(SECOND,'6',B,A);
 const frame=(sequence,payments=[])=>({sequence,hash:H(sequence),previousHash:H(sequence-1),payments});
 function lookup(p,ledger){
- return {network:'testnet',transaction:{hash:p.transactionHash,successful:true,ledger,operation_count:1,source_account:p.source},
+ return {network:'testnet',transaction:{hash:p.transactionHash,successful:true,ledger,operation_count:1,source_account:p.source,
+  memo_type:'hash',memo:Buffer.from('e'.repeat(64),'hex').toString('base64')},
   operations:[{type:'payment',transaction_hash:p.transactionHash,transaction_successful:true,
    from:p.source,to:p.destination,amount:p.amount,asset_type:'native',paging_token:'123'}]};
 }
@@ -141,6 +142,22 @@ test('overpayment of 4+6+6 rolls back all credit and checkpoint together',async(
   assert.equal(new ReconciliationState(db).read('testnet').cursor,null);
   assert.equal(new VerifiedRefundStore(db).progress(f.digest).refundVerified,false);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM reconciliation_observations').get().n,0);
+  db.close();
+ }finally{f.done();}
+});
+test('unbound or disputed refund memo fails closed even when accounts and asset match',async()=>{
+ const f=fixture();try{
+  const p=providers([frame(10,[first])]);
+  const originalLookup=p.secondary.client.lookup;
+  p.secondary.client.lookup=async hash=>{
+   const result=await originalLookup(hash);
+   if(hash===FIRST)result.transaction.memo=Buffer.from('f'.repeat(64),'hex').toString('base64');
+   return result;
+  };
+  await assert.rejects(()=>run(f,p),{code:'refund_request_memo_mismatch'});
+  const db=f.open();
+  assert.equal(new ReconciliationState(db).read('testnet').cursor,null);
+  assert.equal(new VerifiedRefundStore(db).progress(f.digest).refundVerified,false);
   db.close();
  }finally{f.done();}
 });
