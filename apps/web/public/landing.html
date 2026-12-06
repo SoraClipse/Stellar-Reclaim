@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102c45">
+  <meta name="description" content="Understand voluntary Stellar payment recovery. Non-custodial, Testnet-first coordination without transaction reversal.">
+  <title>Stellar Reclaim | Voluntary payment recovery</title>
+  <link rel="stylesheet" href="/landing.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="header">
+    <div class="wrap header-row">
+      <a class="brand" href="/" aria-label="Stellar Reclaim home"><span aria-hidden="true">✦</span> Stellar Reclaim</a>
+      <nav aria-label="Public navigation">
+        <a href="#how-it-works">How it works</a>
+        <a href="#limitations">Limitations</a>
+        <a class="nav-entry" href="/app">Open workspace</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-heading">
+      <div>
+        <p class="kicker">STELLAR TESTNET · DEVELOPMENT PREVIEW</p>
+        <h1 id="hero-heading">Ask for a return. Respect the recipient's choice.</h1>
+        <p class="intro">Stellar Reclaim helps people coordinate <strong>voluntary</strong> returns of mistaken Stellar payments. The original transaction stays final. A request is not a reversal or a guarantee of repayment.</p>
+        <div class="actions">
+          <a class="primary" href="/app">Enter Testnet workspace</a>
+          <a class="secondary" href="#how-it-works">See how it works</a>
+        </div>
+      </div>
+      <aside class="hero-note" aria-label="Important recovery facts">
+        <span class="label">BEFORE YOU BEGIN</span>
+        <p><strong>Only the recipient controls a return.</strong> They can accept, decline, or ignore a request.</p>
+        <p>Accepting a request is consent, <strong>not a payment</strong>. Actual refunds require a separately signed transfer and ledger verification.</p>
+        <p class="status">Testnet-only · Non-custodial · Not production-ready</p>
+      </aside>
+    </section>
+    <section class="section wrap" id="how-it-works" aria-labelledby="steps-title">
+      <p class="kicker">THE PROCESS</p>
+      <h2 id="steps-title">Simple coordination. No forced transfers.</h2>
+      <ol class="steps">
+        <li><strong>Check the payment</strong><span>Look up the finalized Testnet payment and confirm the recipient, asset and exact amount.</span></li>
+        <li><strong>Request voluntarily</strong><span>The original sender signs a recovery request; no money moves.</span></li>
+        <li><strong>Recipient decides</strong><span>The recipient may accept, decline or ignore the request. Signing a decision does not send funds.</span></li>
+        <li><strong>Verify any return</strong><span>A recipient-signed refund is a separate transaction. Only independently verified transfers count as returned funds.</span></li>
+      </ol>
+    </section>
+    <section class="section limitations" id="limitations" aria-labelledby="limits-title">
+      <div class="wrap limit-grid">
+        <div>
+          <p class="kicker">IMPORTANT LIMITATIONS</p>
+          <h2 id="limits-title">Stellar payments cannot be reversed.</h2>
+          <p>Stellar Reclaim is not a chargeback system and cannot seize, undo or compel a recipient to return assets. Never share a secret key or recovery phrase.</p>
+        </div>
+        <div>
+          <h3>Development status</h3>
+          <p>Use only Stellar Testnet assets. Wallet authentication and verification require the configured Testnet extension, a trusted local v2 API and a functioning Horizon connection. This site does not claim a deployed or independently audited production service.</p>
+          <a class="text-link" href="/app">Explore the workspace</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer">Stellar Reclaim · Non-custodial · Voluntary recovery · Testnet only</footer>
+</body>
+</html>

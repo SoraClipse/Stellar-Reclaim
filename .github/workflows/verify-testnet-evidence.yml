@@ -1,0 +1,37 @@
+name: Independently verify signed Testnet refund evidence
+on:
+  workflow_dispatch:
+    inputs:
+      evidence_base64:
+        description: 'Base64 UTF-8 JSON manifest containing PUBLIC signatures only; never paste a seed or secret key'
+        required: true
+        type: string
+      independent_horizon_origin:
+        description: 'Independently administered HTTPS Testnet Horizon origin, without a path or trailing slash'
+        required: true
+        type: string
+      separate_provider_attested:
+        description: 'I independently confirmed this endpoint is NOT an alias for the default Stellar Testnet Horizon provider'
+        required: true
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  verify-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RECLAIM_EVIDENCE_B64: ${{ inputs.evidence_base64 }}
+      RECLAIM_SECONDARY_HORIZON_ORIGIN: ${{ inputs.independent_horizon_origin }}
+      RECLAIM_INDEPENDENCE_ATTESTED: ${{ inputs.separate_provider_attested && 'yes' || 'no' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Fail closed unless all live evidence is signed and independently corroborated
+        run: corepack pnpm verify:testnet:proof

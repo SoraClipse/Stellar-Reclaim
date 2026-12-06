@@ -1,8 +1,6 @@
 # Live Stellar Testnet recovery verification
 
-**Status: not yet evidenced by this repository.** This is a repeatable opt-in
-integration test, not proof that live payments have already occurred. No real
-transaction hashes or completed Testnet scenario are committed.
+**Status: three recorded real Testnet classic payment transactions have now been independently decoded and checked against public Horizon (10 → 4 + 6 XLM).** See [the UTC-timestamped successful run](evidence-2026-11-04.md). This is **not** proof that a sender-signed recovery request, a recipient-signed acceptance, and actual staging API receipts occurred. Those P0 requirements remain outstanding; see [the signed evidence runbook](issue-36-proof-runbook.md).
 
 ## Prerequisites
 
@@ -51,6 +49,5 @@ Retain the public Horizon response / explorer URLs for independent inspection:
 - `https://horizon-testnet.stellar.org/transactions/<hash>`
 - `https://horizon-testnet.stellar.org/transactions/<hash>/operations`
 
-The test has not verified deployed API request authentication, durable
-settlement storage or production safety. Testnet funds have no monetary value.
+The read-only live Testnet test passed for the three recorded transaction hashes on December 6, 2026, but has **not** verified signed wallet request/consent, deployed staging API request authentication, durable settlement storage or production safety. Testnet funds have no monetary value.
 Never run this flow on mainnet without separate security review.

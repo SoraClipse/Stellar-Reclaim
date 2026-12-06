@@ -49,7 +49,7 @@ function WorkspaceHeader({ route, navigate }: { route: WorkspaceRoute; navigate:
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <a className="brand" href="/" onClick={(event: any) => { event.preventDefault(); navigate('/'); }} aria-label="Stellar Reclaim overview">
+        <a className="brand" href="/app" onClick={(event: any) => { event.preventDefault(); navigate('/app'); }} aria-label="Stellar Reclaim overview">
           <span className="brand-mark" aria-hidden="true">✦</span> Stellar Reclaim
         </a>
         <nav aria-label="Main navigation" className="nav-links">
@@ -99,7 +99,7 @@ function RouteContent({ route, navigate }: { route: WorkspaceRoute; navigate: (p
       <section className="panel" role="status">
         <h1 id="page-title" tabIndex={-1}>Page not found</h1>
         <p>This workspace route does not exist.</p>
-        <button type="button" onClick={() => navigate('/')}>Return to overview</button>
+        <button type="button" onClick={() => navigate('/app')}>Return to overview</button>
       </section>
     );
   }

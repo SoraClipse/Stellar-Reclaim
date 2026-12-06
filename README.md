@@ -15,7 +15,7 @@ recovery lifecycle logic, an authenticated and SQLite-backed Testnet API, and
 unit tests for operation matching, consent transitions and refund accounting.
 
 **Not implemented/verified:** an audited or deployed service, full wallet
-compatibility, automatic settlement indexing, live Testnet recovery
+compatibility, automatic settlement indexing, end-to-end signed/deployed Testnet recovery
 evidence, or automatic payment execution. The old ephemeral API was disabled; the prototype UI is not connected to the
 new secure endpoints. Durable storage does not by itself establish production readiness. Unit tests and fixtures
 are not proof of live Stellar settlement.
@@ -75,7 +75,9 @@ prevented by transactional persistent storage.
 - [Resumable read-only Testnet ledger observer](docs/operations/reconciliation-worker.md) — opt-in, bounded, and **not** automatic refund settlement.
 - [Authenticated SQLite Testnet API and launch gates](docs/operations/secure-api.md)
 - [Development and deployment operations](docs/operations/deployment.md)
-- [Opt-in real Testnet verification (evidence pending)](docs/verification/testnet.md)
+- [Independently verified Testnet transaction hashes (10 → 4 + 6 XLM; signed API proof still pending)](docs/verification/evidence-2026-11-04.md)
+- [Issue #36 real signed-wallet and staging verification runbook](docs/verification/issue-36-proof-runbook.md)
+- [Opt-in real Testnet verification](docs/verification/testnet.md)
 - [Offline signed-request and receipt verification CLI](docs/offline-verification-cli.md)
 - [Recipient-controlled private in-app notifications](docs/recipient-notifications.md)
 - [Accessible request and recipient inbox preview](docs/request-inbox-accessibility.md)
