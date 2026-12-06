@@ -1,5 +1,5 @@
 export type WorkspaceRoute =
-  | { readonly kind: 'home'; readonly path: '/' }
+  | { readonly kind: 'home'; readonly path: '/' | '/app' }
   | { readonly kind: 'request'; readonly path: '/request' }
   | { readonly kind: 'inbox'; readonly path: '/inbox' }
   | { readonly kind: 'recoveries'; readonly path: '/recoveries' }
