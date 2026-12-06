@@ -20,7 +20,7 @@ redirect blocking.
 
 Coverage includes public and testnet XLM, alphanum4/alphanum12 credit assets,
 a fee-bump-shaped transaction response, multi-operation indexing, unsupported
-contract operations, a deliberately invalid muxed destination, bad decimal
+contract operations, a valid muxed destination plus deliberate muxed identity mismatch, strict-send path payment, bad decimal
 precision, invalid issuer, transaction failure, network mismatch and operation
 hash mismatch.
 
@@ -29,8 +29,8 @@ hash mismatch.
 - The fixture labeled fee bump exercises **normalization of an operation in
   fee-bump-shaped transaction metadata**, not XDR decoding or signature
   verification. The current ledger adapter does not decode signed envelopes.
-- The muxed case is **negative-only**: it verifies rejection of inconsistent
-  muxed metadata; it is not evidence of valid M-address compatibility.
+- Muxed address coverage includes a synthetic correctly checksummed M-address
+  and rejection of inconsistent muxed IDs. It does not establish wallet interoperability.
 - The synthetic cases do **not** establish live public/testnet transaction
   acceptance, ledger finality, Horizon trustworthiness, wallet compatibility,
   refund authorization, network deployment or production readiness.
