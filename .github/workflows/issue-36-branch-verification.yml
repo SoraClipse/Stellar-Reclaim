@@ -1,0 +1,41 @@
+name: Issue 36 temporary branch verification
+on:
+  push:
+    branches: [feat/issue-36-verifiable-testnet-evidence]
+permissions:
+  contents: read
+jobs:
+  offline-ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - name: Repository lint, typecheck, tests, build
+        run: bash scripts/verify.sh
+      - name: Dependency audit
+        run: corepack pnpm audit --audit-level high
+  historical-live-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RECLAIM_ORIGINAL_TX: 72aee7d6750e03447eafd63f3330665ad8631e5023d3db5a4138c7231880f5a8
+      RECLAIM_PARTIAL_TX: dee132fc3d2d1a00bb5768671684b4b2a11077a56cddf893b3ccfbe109f6bcb1
+      RECLAIM_FINAL_TX: a171841fb86dbb5c8b0367ca2f3d46b34b3d9d382e2818197a008ad935902de7
+      RECLAIM_ORIGINAL_OP: '0'
+      RECLAIM_PARTIAL_OP: '0'
+      RECLAIM_FINAL_OP: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Independently retrieve three recorded historical transaction hashes
+        run: node --experimental-strip-types --test tests/e2e/testnet-recovery.test.mjs
