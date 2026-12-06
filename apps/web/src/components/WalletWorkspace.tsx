@@ -31,13 +31,26 @@ export function WalletWorkspace({screen}:{screen:Screen}) {
   const activeApi=useRef<ReclaimApi|null>(null);
   // In-flight work must be discarded when leaving the routed screen.
   useEffect(()=>()=>{active.current?.abort();activeApi.current?.clear();},[]);
+  useEffect(()=>{
+    if(!wallet)return;
+    let mounted=true;
+    const check=()=>void wallet.assertCurrent().catch(()=>{
+      if(!mounted)return;
+      active.current?.abort();activeApi.current?.clear();activeApi.current=null;
+      setWallet(null);setApi(null);setPayment(null);setInbox([]);setConsent({});
+      setReceipt(null);setResultDigest('');setError('Wallet account or network changed. Reconnect to continue.');
+    });
+    window.addEventListener('focus',check);
+    const timer=window.setInterval(check,2500);
+    return ()=>{mounted=false;window.removeEventListener('focus',check);window.clearInterval(timer);};
+  },[wallet]);
   const run=async(task:(signal:AbortSignal)=>Promise<void>)=>{
-    if(pending)return;
+    if(pending||active.current)return;
     const controller=new AbortController();
     active.current=controller;setAbort(controller);setPending(true);setError('');setMessage('');
     try{await task(controller.signal);if(!controller.signal.aborted)setMessage('Action completed.');}
     catch(e){if(!controller.signal.aborted)setError(errorText(e));}
-    finally{if(active.current===controller)active.current=null;setPending(false);setAbort(null);}
+    finally{if(active.current===controller){active.current=null;setPending(false);setAbort(null);}}
   };
   const connect=()=>void run(async signal=>{
     const connected=await FreighterWallet.connect(window.freighterApi);
