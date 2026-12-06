@@ -34,11 +34,11 @@ function fixture({accepted=true,other=false}={}){
  const seed=(digest,hash)=>{
   const request={network:'testnet',transactionHash:hash,operationIndex:0,originalSender:A,recipient:B,
    returnDestination:A,originalAmount:'10',requestedAmount:'10',asset:{type:'native'}};
-  db.prepare(\`INSERT INTO recovery_requests
+  db.prepare(`INSERT INTO recovery_requests
    (digest,network,transaction_hash,operation_index,original_sender,recipient,nonce,canonical_json,signature,expires_at)
-   VALUES(?,?,?,?,?,?,?,?,?,?)\`).run(digest,'testnet',hash,0,A,B,H(Number.parseInt(digest.slice(0,2),16)),JSON.stringify(request),'signature',2000);
-  if(accepted)db.prepare(\`INSERT INTO recipient_decisions(request_digest,recipient,decision,signature,signed_at)
-    VALUES(?,?,?,?,?)\`).run(digest,B,'accept','signature',100);
+   VALUES(?,?,?,?,?,?,?,?,?,?)`).run(digest,'testnet',hash,0,A,B,H(Number.parseInt(digest.slice(0,2),16)),JSON.stringify(request),'signature',2000);
+  if(accepted)db.prepare(`INSERT INTO recipient_decisions(request_digest,recipient,decision,signature,signed_at)
+    VALUES(?,?,?,?,?)`).run(digest,B,'accept','signature',100);
  };
  const digest='e'.repeat(64);
  seed(digest,ORIGINAL);
