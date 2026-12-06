@@ -41,9 +41,11 @@ export function createOperationsServer(config,{now=()=>Date.now()}={}){
    // A reverse proxy injects this header; strip it from all external requests.
    const presented=req.headers['x-reclaim-proxy-secret'];
    if(typeof presented!=='string'||Buffer.byteLength(presented)!==Buffer.byteLength(config.key)||!timingSafeEqual(Buffer.from(presented),Buffer.from(config.key)))return reply(403,{error:'untrusted_proxy'});
-   if(req.headers.host!==new URL(config.origin).host||req.headers['x-forwarded-proto']!=='https'||req.headers['x-forwarded-host']!==new URL(config.origin).host)return reply(403,{error:'proxy_misconfigured'});
+   if(req.headers['x-forwarded-proto']!=='https'||req.headers['x-forwarded-host']!==new URL(config.origin).host)return reply(403,{error:'proxy_misconfigured'});
    if(!req.url?.startsWith('/')||req.url.startsWith('//')||req.url.includes('\\'))return reply(400,{error:'invalid_path'});
    path=new URL(req.url,config.origin).pathname;
+   // Never include user-controlled path segments or receipt digests in logs.
+   path=path.startsWith('/v2/receipts/')?'/v2/receipts/:digest':path;
    if(!['GET','HEAD','POST'].includes(method))return reply(405,{error:'method_not_allowed'});
    if(!limiter.check('ip',peer,120,60_000)||!limiter.check('endpoint',peer+'|'+method+'|'+path,40,60_000))return reply(429,{error:'rate_limited'});
    const chunks=[];let size=0;
