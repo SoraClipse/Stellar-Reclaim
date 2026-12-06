@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {validateDraft, type RequestDraft, type RequestDraftErrors} from '../request-accessibility.js';
 
 const initialDraft: RequestDraft = {sender:'',transactionHash:'',operationIndex:'0',requestedAmount:''};
@@ -9,6 +9,8 @@ export function RecoveryForm() {
   const [errors,setErrors] = useState<RequestDraftErrors>({});
   const [reviewed,setReviewed] = useState(false);
   const [feedback,setFeedback] = useState('');
+  // Focus only after React has actually mounted the successful review.
+  useEffect(()=>{if(reviewed)document.getElementById('request-review')?.focus();},[reviewed]);
   const update=(key:keyof RequestDraft,value:string)=>{
     setDraft(previous=>({...previous,[key]:value}));
     setErrors(previous=>({...previous,[key]:undefined}));
@@ -24,8 +26,6 @@ export function RecoveryForm() {
     if(Object.keys(result).length) {
       const first=(Object.keys(result) as (keyof RequestDraft)[])[0];
       document.getElementById('request-'+first)?.focus();
-    } else {
-      document.getElementById('request-review')?.focus();
     }
   };
   const field=(key:keyof RequestDraft,label:string,help:string,props:any={})=>(
@@ -50,7 +50,8 @@ export function RecoveryForm() {
         {field('requestedAmount','Requested amount in XLM','A positive decimal amount with at most 7 decimal places.',{inputMode:'decimal',maxLength:28})}
         <button type="submit">Validate draft</button>
       </form>
-      <p role="status" aria-live="polite" aria-atomic="true" className="form-feedback">{feedback}</p>
+      <p role="alert" aria-atomic="true" className="form-feedback">{Object.keys(errors).length ? feedback : ''}</p>
+      <p role="status" aria-live="polite" aria-atomic="true" className="form-feedback">{Object.keys(errors).length ? '' : feedback}</p>
       {reviewed ? <section id="request-review" className="draft-review" tabIndex={-1} aria-labelledby="request-review-title">
         <h2 id="request-review-title">Draft validated locally</h2>
         <p>Testnet transaction reference is structurally valid. Ownership and payment details are not verified.</p>
