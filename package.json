@@ -8,7 +8,7 @@
     "node": ">=22.16.0"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test packages/*/test/*.test.mjs apps/api/test/*.test.mjs apps/web/tests/*.test.mjs tests/conformance/*.test.mjs",
+    "test": "node --experimental-strip-types --test packages/*/test/*.test.mjs apps/api/test/*.test.mjs apps/web/tests/*.test.mjs tests/conformance/*.test.mjs tests/load/*.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "lint": "node scripts/lint.mjs",
     "build": "tsc -p tsconfig.build.json && pnpm web:build",
@@ -17,7 +17,8 @@
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "example": "node --experimental-strip-types packages/core/src/cli.ts",
     "api": "node --experimental-strip-types apps/api/src/server.mjs",
-    "offline:verify": "node --experimental-strip-types packages/cli/src/run.mjs"
+    "offline:verify": "node --experimental-strip-types packages/cli/src/run.mjs",
+    "load:local": "node --experimental-strip-types tests/load/recovery-api.ts"
   },
   "devDependencies": {
     "typescript": "5.8.3"
