@@ -8,7 +8,7 @@ import {DistributedLimiter} from '../src/distributed-limiter.mjs';
 import {RecoveryStorage} from '../src/storage.mjs';
 import {backupDatabase,verifyDatabase} from '../../../scripts/ops-backup.mjs';
 import {pruneExpiredCredentials} from '../../../scripts/ops-maintenance.mjs';
-import {deploymentConfig,createOperationsServer} from '../src/operations-server.mjs';
+import {deploymentConfig,createOperationsServer,redactedRoute} from '../src/operations-server.mjs';
 import {checkTestnetProvider} from '../src/provider-health.mjs';
 import {PASSPHRASE} from '../../../packages/core/src/index.ts';
 
@@ -116,3 +116,10 @@ test('provider health probe verifies Testnet passphrase and fails closed on outa
  const offline=await checkTestnetProvider({url,fetcher:async()=>{throw Error('private upstream details');}});
  assert.deepEqual({...offline,durationMs:0},{healthy:false,network:'testnet',durationMs:0,reason:'provider_unavailable'});
 }));
+
+test('request traces never include arbitrary paths or on-chain receipt digests',()=>{
+ assert.equal(redactedRoute('/health'),'/health');
+ assert.equal(redactedRoute('/v2/receipts/'+'f'.repeat(64)),'/v2/receipts/:digest');
+ assert.equal(redactedRoute('/user-wallet-GSECRET123'),'other');
+ assert.equal(redactedRoute('/v2/receipts/private-account'),'other');
+});
