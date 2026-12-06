@@ -59,7 +59,7 @@ export class StellarLedgerClient {
     if(response.status===202) throw new LedgerError('pending','Transaction still pending');
     if(response.status===429 || response.status>=500) throw new LedgerError('unavailable',`Upstream ${response.status}`);
     if(response.status!==200) throw new LedgerError('malformed',`Unexpected Horizon ${response.status}`);
-    if(response.headers.get('content-type')?.split(';')[0]?.trim()!=='application/json') throw new LedgerError('malformed','Expected JSON response');
+    if(!['application/json','application/hal+json'].includes(response.headers.get('content-type')?.split(';')[0]?.trim()??'')) throw new LedgerError('malformed','Expected Horizon JSON response');
     const len=Number(response.headers.get('content-length'));if(Number.isFinite(len)&&len>MAX_BYTES) throw new LedgerError('malformed','Response exceeds limit');
     if(!response.body) throw new LedgerError('malformed','No response body');
     const reader=response.body.getReader();let bytes=0;const parts:Uint8Array[]=[];

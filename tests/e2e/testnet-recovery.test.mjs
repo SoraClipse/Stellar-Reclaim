@@ -21,10 +21,14 @@ const index=(key)=>{
 test('verified real Testnet payment and two voluntary refund operations', {timeout:90000}, async()=>{
  for(const key of keys)hash(key);
  const client=new StellarLedgerClient('testnet');
+ const confirmed={};
  const payment=async(key,position)=>{
   const lookup=await client.lookup(hash(key));
   assert.equal(lookup.network,'testnet');
-  return normalizePayment(lookup,index(position));
+  const output=normalizePayment(lookup,index(position));
+  confirmed[key]={transactionHash:lookup.transaction.hash,ledger:lookup.transaction.ledger,amount:output.amount,
+   asset:output.asset,source:output.source,destination:output.destination,operationIndex:output.operationIndex};
+  return output;
  };
  const original=await payment('RECLAIM_ORIGINAL_TX','RECLAIM_ORIGINAL_OP');
  const partial=await payment('RECLAIM_PARTIAL_TX','RECLAIM_PARTIAL_OP');
@@ -37,6 +41,14 @@ test('verified real Testnet payment and two voluntary refund operations', {timeo
  const total=BigInt(original.stroops);
  assert(BigInt(p.amountStroops)>0n && BigInt(p.amountStroops)<total,'First refund must be partial');
  assert.equal(BigInt(p.amountStroops)+BigInt(f.amountStroops),total,'Second refund must complete exact total');
+ for(const [key,value] of [
+  ['RECLAIM_EXPECT_ORIGINAL_AMOUNT',original.amount],
+  ['RECLAIM_EXPECT_PARTIAL_AMOUNT',partial.amount],
+  ['RECLAIM_EXPECT_FINAL_AMOUNT',final.amount],
+  ['RECLAIM_EXPECT_ORIGINAL_LEDGER',String(confirmed.RECLAIM_ORIGINAL_TX.ledger)],
+  ['RECLAIM_EXPECT_PARTIAL_LEDGER',String(confirmed.RECLAIM_PARTIAL_TX.ledger)],
+  ['RECLAIM_EXPECT_FINAL_LEDGER',String(confirmed.RECLAIM_FINAL_TX.ledger)]
+ ])if(process.env[key]!==undefined)assert.equal(value,process.env[key],key+' contradicts actual Horizon evidence');
  let state=initialRecovery('testnet-verification',original.stroops,1,100);
  assert.throws(()=>advanceRecovery(state,{id:'unconsented',action:'refund',actor:'settlement',at:2,reason:'not consented',operationKey:p.operationKey,amountStroops:p.amountStroops}),{code:'conflict'});
  const refusal=advanceRecovery(state,{id:'refusal',action:'decline',actor:'recipient',at:2,reason:'recipient refused'});
@@ -49,5 +61,7 @@ test('verified real Testnet payment and two voluntary refund operations', {timeo
  assert.equal(state.status,'refunded');
  assert.throws(()=>matchVoluntaryRefund(original,{...partial,destination:original.destination},original.source),{code:'mismatch'});
  assert.throws(()=>matchVoluntaryRefund(original,{...partial,network:'public'},original.source),{code:'mismatch'});
- console.log(JSON.stringify({network:'testnet',original:original.transactionHash,partial:partial.transactionHash,final:final.transactionHash,status:state.status}));
+ console.log(JSON.stringify({network:'testnet',verifiedAt:new Date().toISOString(),
+  operations:confirmed,status:state.status,
+  note:'Read-only Testnet transaction proof; this does not prove signed request/recipient acceptance or deployed API.'}));
 });
