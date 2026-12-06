@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {DistributedLimiter} from '../src/distributed-limiter.mjs';
 import {RecoveryStorage} from '../src/storage.mjs';
 import {backupDatabase,verifyDatabase} from '../../../scripts/ops-backup.mjs';
+import {pruneExpiredCredentials} from '../../../scripts/ops-maintenance.mjs';
 import {deploymentConfig,createOperationsServer} from '../src/operations-server.mjs';
 
 const temp=fn=>{const root=mkdtempSync(join(tmpdir(),'ops35-'));try{return fn(root);}finally{rmSync(root,{recursive:true,force:true});}};
@@ -72,3 +73,19 @@ test('operations server rejects untrusted proxy and accepts authenticated health
   assert.equal(bad.status,403);
  }finally{await ops.close();rmSync(root,{recursive:true,force:true});}
 });
+
+test('retention only purges expired credentials and preserves signed recovery evidence',()=>temp(root=>{
+ const filename=join(root,'data.db'),db=new RecoveryStorage(filename);
+ db.issueChallenge({network:'testnet',account:'old',nonce:'c'.repeat(64),expiresAt:1000});
+ db.issueChallenge({network:'testnet',account:'current',nonce:'d'.repeat(64),expiresAt:100000});
+ db.db.exec('CREATE TABLE api_sessions(token_hash TEXT PRIMARY KEY,account TEXT,network TEXT,origin TEXT,expires_at INTEGER)');
+ db.db.prepare('INSERT INTO api_sessions VALUES(?,?,?,?,?)').run('a'.repeat(64),'old','testnet','example',1000);
+ db.db.prepare('INSERT INTO api_sessions VALUES(?,?,?,?,?)').run('b'.repeat(64),'new','testnet','example',100000);
+ db.close();
+ assert.deepEqual(pruneExpiredCredentials(filename,{now:10000,graceSeconds:1000}),{challenges:1,sessions:1});
+ const after=new RecoveryStorage(filename);
+ try{
+  assert.equal(after.db.prepare('SELECT count(*) AS n FROM wallet_challenges').get().n,1);
+  assert.equal(after.db.prepare('SELECT count(*) AS n FROM api_sessions').get().n,1);
+ }finally{after.close();}
+}));
