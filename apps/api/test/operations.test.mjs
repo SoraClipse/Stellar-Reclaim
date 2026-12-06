@@ -107,7 +107,7 @@ test('shared limiter is atomic across independent worker processes',()=>temp(roo
 
 test('provider health probe verifies Testnet passphrase and fails closed on outages',async()=>{
  const url='https://horizon-testnet.example/';
- assert.throws(()=>checkTestnetProvider({url:'http://internal.example/'}),/HTTPS/);
+ await assert.rejects(()=>checkTestnetProvider({url:'http://internal.example/'}),/HTTPS/);
  const good=await checkTestnetProvider({url,fetcher:async()=>new Response(JSON.stringify({network_passphrase:PASSPHRASE.testnet,horizon_version:'x'}),{status:200})});
  assert.equal(good.healthy,true);
  const wrong=await checkTestnetProvider({url,fetcher:async()=>new Response(JSON.stringify({network_passphrase:'Public Global Stellar Network ; September 2015',horizon_version:'x'}),{status:200})});
