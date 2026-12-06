@@ -1,4 +1,4 @@
-import {assertAccount, PASSPHRASE, type Network} from '../../core/src/index.ts';
+import {assertAccount, parseStroops, PASSPHRASE, type Network} from '../../core/src/index.ts';
 import {assertDomain, validateChallenge, type WalletChallenge} from '../../auth/src/challenge.ts';
 import {verifySep53AccountSignature} from '../../auth/src/sep53.ts';
 
@@ -29,7 +29,8 @@ function checkDigest(value:unknown): asserts value is string {
   if (typeof value!=='string'||!HEX64.test(value)) throw new WalletSdkError('invalid_response','Expected canonical SHA-256 digest');
 }
 function amount(value: unknown): value is string {
-  return typeof value==='string' && /^(0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/.test(value) && Number(value)>0 && value.length<=28;
+  if (typeof value !== 'string') return false;
+  try {parseStroops(value); return true;} catch {return false;}
 }
 function summary(raw: unknown, network: Network): RequestSummary {
   const x=record(raw);
@@ -45,7 +46,7 @@ function summary(raw: unknown, network: Network): RequestSummary {
     throw new WalletSdkError('invalid_response','Invalid request asset');
   }
   if (asset.type==='credit') {
-    try {assertAccount(asset.issuer as string);} catch {throw new WalletSdkError('invalid_response','Invalid asset issuer');}
+    try {if (asset.code === undefined || (asset.issuer as string).startsWith('M')) throw Error();assertAccount(asset.issuer as string);} catch {throw new WalletSdkError('invalid_response','Invalid asset issuer');}
   }
   return {
     digest:x.digest as string,network,transactionHash:x.transactionHash as string,
@@ -102,9 +103,11 @@ export function createWalletSdk(options: WalletSdkOptions) {
       data=JSON.parse(raw);
     } catch {throw new WalletSdkError('invalid_response','Invalid or oversized JSON response');}
     if(!response.ok)throw fail(response.status,data);
+    if(signal?.aborted)throw new WalletSdkError('cancelled','Request cancelled');
     return record(data);
   }
   async function login(signal?:AbortSignal):Promise<void> {
+    if(signal?.aborted)throw new WalletSdkError('cancelled','Request cancelled');
     if(token && clock()<expiresAt-30)return;
     token=undefined;expiresAt=0;
     const issued=await call('/v2/challenges','POST',{account:options.wallet.account,network},signal,false);
@@ -140,6 +143,7 @@ export function createWalletSdk(options: WalletSdkOptions) {
     return summaries;
   }
   async function decide(request:RequestSummary,decision:RecipientDecision,signal?:AbortSignal):Promise<{digest:string;status:RecipientDecision;requiresSeparatePayment:true;refundVerified:false}> {
+    if(signal?.aborted)throw new WalletSdkError('cancelled','Request cancelled');
     if(decision!=='accept'&&decision!=='decline')throw new WalletSdkError('invalid_input','Invalid decision');
     const valid=summary(request,network);
     if(valid.status!=='requested')throw new WalletSdkError('replayed','Only pending requests may be decided');
