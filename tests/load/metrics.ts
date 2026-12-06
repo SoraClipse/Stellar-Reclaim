@@ -15,16 +15,19 @@ export function summarize(samples){
 export async function runBoundedPool(jobs,concurrency){
  if(!Array.isArray(jobs)||jobs.length<1||jobs.length>80||!Number.isSafeInteger(concurrency)||
     concurrency<1||concurrency>8)throw new TypeError('Benchmark limits exceeded');
- let next=0,active=0,completed=0,peak=0;
+ let next=0,active=0,completed=0,peak=0,firstError=null;
  const results=new Array(jobs.length);
  const run=async()=>{
-  while(next<jobs.length){
+  while(!firstError&&next<jobs.length){
    const index=next++;
    active++;peak=Math.max(peak,active);
    try{results[index]=await jobs[index]();completed++;}
+   catch(error){firstError??=error;}
    finally{active--;}
   }
  };
  await Promise.all(Array.from({length:Math.min(concurrency,jobs.length)},run));
+ // Even on failure, all in-flight requests have settled before callers close SQLite.
+ if(firstError)throw firstError;
  return {results,maxInFlight:peak,maxQueued:jobs.length,completed,pending:jobs.length-completed,active};
 }
