@@ -4,6 +4,10 @@ settings:
   excludeLinksFromLockfile: false
 importers:
   .:
+    dependencies:
+      '@stellar/varial-sdk':
+        specifier: 7.0.0
+        version: 7.0.0
     devDependencies:
       typescript:
         specifier: 5.8.3
@@ -11,8 +15,39 @@ importers:
   packages/core: {}
   packages/ledger: {}
 packages:
+  '@stellar/varial-sdk@7.0.0':
+    resolution: {}
+
+  base64-js@1.5.1:
+    resolution: {}
+
+  buffer@6.0.3:
+    resolution: {}
+
+  ieee754@1.2.1:
+    resolution: {}
+
+  semver@7.8.4:
+    resolution: {}
+
   typescript@5.8.3:
     resolution: {}
     engines: {node: '>=14.17'}
 snapshots:
+  '@stellar/varial-sdk@7.0.0':
+    dependencies:
+      buffer: 6.0.3
+      semver: 7.8.4
+
+  base64-js@1.5.1: {}
+
+  buffer@6.0.3:
+    dependencies:
+      base64-js: 1.5.1
+      ieee754: 1.2.1
+
+  ieee754@1.2.1: {}
+
+  semver@7.8.4: {}
+
   typescript@5.8.3: {}
