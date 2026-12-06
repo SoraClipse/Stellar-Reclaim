@@ -3,7 +3,8 @@ import {isIP} from 'node:net';
 import {createSecureService} from './secure-service.mjs';
 import {DistributedLimiter} from './distributed-limiter.mjs';
 import {randomUUID,timingSafeEqual} from 'node:crypto';
-import {resolve} from 'node:path';
+import {resolve,dirname} from 'node:path';
+import {statSync} from 'node:fs';
 
 // Explicit opt-in only. A separately configured TLS-terminating reverse
 // proxy MUST connect to this loopback service, never directly to the Internet.
@@ -13,6 +14,10 @@ export function deploymentConfig(env){
  const expected=new URL(origin);
  if(expected.protocol!=='https:'||expected.username||expected.password||expected.search||expected.hash||expected.pathname!=='/')throw Error('HTTPS origin required');
  if(!dbPath||!limitPath||dbPath===':memory:'||limitPath===':memory:'||!dbPath.startsWith('/')||!limitPath.startsWith('/')||resolve(dbPath)===resolve(limitPath))throw Error('Separate absolute persistent database paths required');
+ for(const path of [dbPath,limitPath]){
+  try{if((statSync(dirname(resolve(path))).mode&0o077)!==0)throw Error('Private 0700 storage directories required');}
+  catch(e){if(e.message==='Private 0700 storage directories required')throw e;throw Error('Provision private storage directories before starting');}
+ }
  const port=Number(env.PORT??8787);
  if(!Number.isSafeInteger(port)||port<1||port>65535)throw Error('Invalid port');
  const allowed=(env.RECLAIM_PROXY_PEERS??'').split(',').map(s=>s.trim()).filter(Boolean);
