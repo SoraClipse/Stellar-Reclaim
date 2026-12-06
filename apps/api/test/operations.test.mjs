@@ -115,7 +115,7 @@ test('provider health probe verifies Testnet passphrase and fails closed on outa
  assert.equal(wrong.reason,'network_mismatch');
  const offline=await checkTestnetProvider({url,fetcher:async()=>{throw Error('private upstream details');}});
  assert.deepEqual({...offline,durationMs:0},{healthy:false,network:'testnet',durationMs:0,reason:'provider_unavailable'});
-}));
+});
 
 test('request traces never include arbitrary paths or on-chain receipt digests',()=>{
  assert.equal(redactedRoute('/health'),'/health');
