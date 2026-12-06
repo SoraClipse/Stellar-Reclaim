@@ -172,7 +172,7 @@ test('secure API validates wallet session, publishes only redacted opt-in notifi
   assert.deepEqual(Object.keys(delivery).sort(),['createdAt','id','kind','receiptToken'].sort());
   assert.doesNotMatch(JSON.stringify(notifications.body),new RegExp(sender.account+'|'+recipient.account+'|'+created.body.digest+'|'+hash));
   assert.equal((await http(service,'POST','/v2/notifications/ack',{id:delivery.id,receiptToken:'f'.repeat(64)},to)).status,409);
-  assert.equal((await http(service,'POST','/v2/notifications/ack',{id:delivery.id,receiptToken:delivery.receiptToken},stranger)).status,403===200?200:409);
+  assert.equal((await http(service,'POST','/v2/notifications/ack',{id:delivery.id,receiptToken:delivery.receiptToken},stranger)).status,403);
   assert.equal((await http(service,'POST','/v2/notifications/ack',{id:delivery.id,receiptToken:delivery.receiptToken},to)).status,200);
   assert.deepEqual((await http(service,'GET','/v2/notifications',null,to)).body,{notifications:[]});
   service.close();service=create();
