@@ -9,7 +9,7 @@ import {ReconciliationState} from '../../../apps/api/src/reconciliation-state.mj
 import {ReconciliationObservations} from '../../../apps/api/src/reconciliation-observations.mjs';
 
 const H=n=>n.toString(16).padStart(64,'0');
-const P=(hash='b'.repeat(64),index=0)=>({network:'testnet',transactionHash:hash,operationIndex:index,type:'payment',source:'sender',destination:'recipient',amount:'1',stroops:'10000000',asset:{type:'native'}});
+const P=(hash='b'.repeat(64),index=0)=>({network:'testnet',transactionHash:hash,operationIndex:index,type:'payment',source:'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',destination:'GBQGQGB7PX6IMZJB2JJXO7DBKYQIDPJ62GCJK3WIC5OSEXPXWRSTSUCU',amount:'1',stroops:'10000000',asset:{type:'native'}});
 const L=(sequence,payments=[])=>({sequence,hash:H(sequence),previousHash:H(sequence-1),payments});
 function fixture(){
   const dir=mkdtempSync(join(tmpdir(),'reclaim-scan-')),path=join(dir,'database.sqlite');
@@ -97,7 +97,7 @@ test('Horizon adapter verifies Testnet passphrase, ledger sequence and payment l
     if(!(path in routes))throw Error('Unexpected '+path);
     return new Response(JSON.stringify(routes[path]),{headers:{'content-type':'application/json'}});
   };
-  const client={network:'testnet',lookup:async key=>({network:'testnet',transaction:{hash:key,successful:true,ledger:10,operation_count:1,source_account:'sender'},operations:[{type:'payment',paging_token:token,from:'sender',to:'recipient',amount:'1',transaction_hash:key,transaction_successful:true,asset_type:'native'}]})};
+  const client={network:'testnet',lookup:async key=>({network:'testnet',transaction:{hash:key,successful:true,ledger:10,operation_count:1,source_account:'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF'},operations:[{type:'payment',paging_token:token,from:'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',to:'GBQGQGB7PX6IMZJB2JJXO7DBKYQIDPJ62GCJK3WIC5OSEXPXWRSTSUCU',amount:'1',transaction_hash:key,transaction_successful:true,asset_type:'native'}]})};
   const feed=new HorizonLedgerPageSource({transport,client});
   const page=await feed.readAfter(9,2);
   assert.equal(page.ledgers.length,2);assert.equal(page.ledgers[0].payments[0].transactionHash,hash);assert.equal(page.ledgers[1].payments.length,0);
@@ -106,4 +106,7 @@ test('Horizon adapter verifies Testnet passphrase, ledger sequence and payment l
   routes['/'].network_passphrase='Test SDF Network ; September 2015';
   routes['/ledgers/10'].sequence=12;
   await assert.rejects(()=>feed.readAfter(9,2),{code:'ledger_gap'});
+  routes['/ledgers/10'].sequence=10;
+  routes['/ledgers/10'].operation_count=2;
+  await assert.rejects(()=>feed.readAfter(9,2),{code:'incomplete_page'});
 });
