@@ -18,7 +18,12 @@
     "rewriteRelativeImportExtensions": true
   },
   "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx"
+    "src/main.tsx",
+    "src/routes.ts",
+    "src/components/*.tsx",
+    "src/request-accessibility.ts",
+    "src/freighter-client.ts",
+    "src/reclaim-v2-client.ts",
+    "src/react-shim.d.ts"
   ]
 }
