@@ -41,26 +41,33 @@ export class VerifiedRefundStore {
     refundedOperations:operations.map(x=>({network:x.network,transactionHash:x.transaction_hash,operationIndex:x.operation_index})),
     refundVerified:paid>0n};
  }
- apply({digest,refund,at}){
+ /** Commit only inside an already-open, fenced SQLite checkpoint transaction.
+  * Never invoke before independently corroborating the original and refund.
+  */
+ applyVerifiedInTransaction({digest,refund,at}){
+  if(!this.db.isTransaction)throw new RefundStoreError('transaction_required');
   if(!HASH.test(digest)||!Number.isSafeInteger(at)||at<0||!refund||
     !['testnet','public'].includes(refund.network)||!HASH.test(refund.transactionHash)||
     !Number.isSafeInteger(refund.operationIndex)||refund.operationIndex<0||
     !/^[1-9][0-9]*$/.test(refund.stroops))throw new RefundStoreError('invalid_refund');
+  const stored=this.request.get(digest);
+  if(!stored)throw new RefundStoreError('not_found');
+  const request=JSON.parse(stored.canonical_json);
+  if(request.network!==refund.network)throw new RefundStoreError('wrong_network');
+  if(this.decision.get(digest)?.decision!=='accept')throw new RefundStoreError('not_accepted');
+  const cap=parseStroops(request.requestedAmount);
+  const existing=this.refunds.all(digest).reduce((sum,r)=>sum+BigInt(r.amount_stroops),0n);
+  if(BigInt(refund.stroops)+existing>cap)throw new RefundStoreError('overpayment');
+  try{
+   this.insert.run(refund.network,refund.transactionHash,refund.operationIndex,digest,refund.stroops,at);
+  }catch(e){if(/UNIQUE constraint failed/.test(String(e?.message)))throw new RefundStoreError('duplicate_refund');throw e;}
+ }
+ apply(input){
   this.db.exec('BEGIN IMMEDIATE');
   try{
-   const stored=this.request.get(digest);
-   if(!stored)throw new RefundStoreError('not_found');
-   const request=JSON.parse(stored.canonical_json);
-   if(request.network!==refund.network)throw new RefundStoreError('wrong_network');
-   if(this.decision.get(digest)?.decision!=='accept')throw new RefundStoreError('not_accepted');
-   const cap=parseStroops(request.requestedAmount);
-   const existing=this.refunds.all(digest).reduce((sum,r)=>sum+BigInt(r.amount_stroops),0n);
-   if(BigInt(refund.stroops)+existing>cap)throw new RefundStoreError('overpayment');
-   try{
-    this.insert.run(refund.network,refund.transactionHash,refund.operationIndex,digest,refund.stroops,at);
-   }catch(e){if(/UNIQUE constraint failed/.test(String(e?.message)))throw new RefundStoreError('duplicate_refund');throw e;}
+   this.applyVerifiedInTransaction(input);
    this.db.exec('COMMIT');
   }catch(e){this.db.exec('ROLLBACK');throw e;}
-  return this.progress(digest);
+  return this.progress(input.digest);
  }
 }
