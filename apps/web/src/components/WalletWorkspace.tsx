@@ -1,4 +1,4 @@
-import React, {useEffect,useState} from 'react';
+import React, {useEffect,useRef,useState} from 'react';
 import {FreighterWallet} from '../freighter-client.js';
 import {ReclaimApi,inspectTestnetPayment,type DirectPayment,type InboxSummary} from '../reclaim-v2-client.js';
 
@@ -27,15 +27,17 @@ export function WalletWorkspace({screen}:{screen:Screen}) {
   const [refundHash,setRefundHash]=useState('');
   const [refundIndex,setRefundIndex]=useState('0');
   const [receipt,setReceipt]=useState<Record<string,any>|null>(null);
-  // Unmounting or changing routes prevents stale operations from updating private views.
-  useEffect(()=>()=>{abort?.abort();api?.clear();},[abort,api]);
+  const active=useRef<AbortController|null>(null);
+  const activeApi=useRef<ReclaimApi|null>(null);
+  // In-flight work must be discarded when leaving the routed screen.
+  useEffect(()=>()=>{active.current?.abort();activeApi.current?.clear();},[]);
   const run=async(task:(signal:AbortSignal)=>Promise<void>)=>{
     if(pending)return;
     const controller=new AbortController();
-    setAbort(controller);setPending(true);setError('');setMessage('');
+    active.current=controller;setAbort(controller);setPending(true);setError('');setMessage('');
     try{await task(controller.signal);if(!controller.signal.aborted)setMessage('Action completed.');}
     catch(e){if(!controller.signal.aborted)setError(errorText(e));}
-    finally{setPending(false);setAbort(null);}
+    finally{if(active.current===controller)active.current=null;setPending(false);setAbort(null);}
   };
   const connect=()=>void run(async signal=>{
     const connected=await FreighterWallet.connect(window.freighterApi);
@@ -43,10 +45,10 @@ export function WalletWorkspace({screen}:{screen:Screen}) {
     const client=new ReclaimApi(window.location.origin,connected);
     await client.authenticate(signal);
     if(signal.aborted){client.clear();return;}
-    setWallet(connected);setApi(client);
+    activeApi.current=client;setWallet(connected);setApi(client);
   });
   const disconnect=()=>{
-    abort?.abort();api?.clear();setWallet(null);setApi(null);setPayment(null);
+    active.current?.abort();activeApi.current?.clear();activeApi.current=null;setWallet(null);setApi(null);setPayment(null);
     setInbox([]);setConsent({});setResultDigest('');setDigest('');setReceipt(null);
     setMessage('Wallet session cleared. No private request data is retained.');
   };
@@ -165,7 +167,7 @@ export function WalletWorkspace({screen}:{screen:Screen}) {
         <p>All claims must be checked against finalized ledger operations; partial returns may remain outstanding.</p>
       </div>:null}
     </>:null}
-    {pending?<button type="button" className="secondary-action" onClick={()=>{abort?.abort();setPending(false);setMessage('Operation cancelled; discard any open wallet signing prompt.');}}>
+    {pending?<button type="button" className="secondary-action" onClick={()=>{active.current?.abort();setMessage('Operation cancelled; discard any open wallet signing prompt.');}}>
       Cancel current operation</button>:null}
     <p role="alert" aria-live="assertive" className="field-error">{error}</p>
     <p role="status" aria-live="polite" className="form-feedback">{message}</p>
