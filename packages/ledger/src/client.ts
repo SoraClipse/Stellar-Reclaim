@@ -1,5 +1,5 @@
 import { assertTransactionHash, PASSPHRASE, type Network } from '../../core/src/index.ts';
-export type Transaction = {hash:string; successful:boolean; ledger:number; operation_count:number; source_account:string};
+export type Transaction = {hash:string; successful:boolean; ledger:number; operation_count:number; source_account:string;memo_type?:string;memo?:string};
 export type HorizonOperation = Record<string, unknown>;
 export type Lookup = {network:Network; transaction:Transaction; operations:HorizonOperation[]};
 export type LookupStatus = 'not_found'|'pending'|'failed'|'malformed'|'unavailable'|'network_mismatch'|'unsupported';
@@ -25,7 +25,13 @@ const MAX_OPERATIONS=100;
 function isRecord(x: unknown): x is Record<string,unknown> {return !!x && typeof x==='object' && !Array.isArray(x);}
 function requireTransaction(x: unknown, hash: string): Transaction {
  if (!isRecord(x) || x.hash !== hash || typeof x.successful !== 'boolean' || !Number.isSafeInteger(x.ledger) || Number(x.ledger)<=0 || !Number.isSafeInteger(x.operation_count) || Number(x.operation_count)<1 || Number(x.operation_count)>MAX_OPERATIONS || typeof x.source_account !== 'string') throw new LedgerError('malformed','Malformed/incomplete Horizon transaction');
- return {hash, successful:x.successful, ledger:x.ledger as number, operation_count:x.operation_count as number, source_account:x.source_account};
+ if((x.memo_type!==undefined&&typeof x.memo_type!=='string')||
+    (x.memo!==undefined&&typeof x.memo!=='string'))
+  throw new LedgerError('malformed','Invalid Horizon transaction memo');
+ return {hash, successful:x.successful, ledger:x.ledger as number, operation_count:x.operation_count as number,
+  source_account:x.source_account,
+  ...(typeof x.memo_type==='string'?{memo_type:x.memo_type}:{}),
+  ...(typeof x.memo==='string'?{memo:x.memo}:{})};
 }
 export class StellarLedgerClient {
  private readonly origin:string;
