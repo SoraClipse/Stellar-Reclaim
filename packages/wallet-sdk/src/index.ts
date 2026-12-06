@@ -13,8 +13,10 @@ export type RequestSummary = Readonly<{
 }>;
 export type WalletAdapter = Readonly<{account: string; signMessage: WalletSign}>;
 export class WalletSdkError extends Error {
-  constructor(readonly code: 'incompatible_version'|'invalid_response'|'unauthorized'|'expired'|'replayed'|'request_failed'|'invalid_input'|'cancelled'|'network_error', message: string, readonly status?: number) {
-    super(message); this.name='WalletSdkError';
+  readonly code: 'incompatible_version'|'invalid_response'|'unauthorized'|'expired'|'replayed'|'request_failed'|'invalid_input'|'cancelled'|'network_error';
+  readonly status?: number;
+  constructor(code: WalletSdkError['code'], message: string, status?: number) {
+    super(message); this.name='WalletSdkError'; this.code=code; this.status=status;
   }
 }
 export function requireWalletSdkVersion(version: unknown): asserts version is typeof WALLET_SDK_VERSION {
