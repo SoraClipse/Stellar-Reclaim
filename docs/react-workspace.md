@@ -2,8 +2,10 @@
 
 This is a **Testnet-first, development-only** React 19 + TypeScript UI foundation.
 The previous inline-script HTML prototype is no longer a served web entry point.
-The new frontend is deliberately separate from the authenticated API and does
-not connect a wallet, create requests, approve refunds, or claim live verification.
+The landing page is public and never asks for wallet credentials. The separate
+React workspace now includes development-stage Freighter and Cactus Link wallet
+adapters and may call a locally configured secure v2 API. This integration is
+not a production deployment, proof of live refunds, or a guarantee of reversal.
 
 ## Run locally
 
@@ -16,8 +18,10 @@ corepack pnpm web:build
 corepack pnpm web:serve
 ```
 
-Open <http://127.0.0.1:4173>. Refresh or direct navigation works on `/`,
-`/request`, `/inbox`, `/recoveries`, and `/recoveries/:uuid`. Other routes
+Open <http://127.0.0.1:4173> for the public landing and
+<http://127.0.0.1:4173/app> for the React workspace. Refresh and direct
+navigation also work on `/request`, `/inbox`, `/recoveries` and
+`/recoveries/:uuid`. Other routes
 render a not-found view. `web:serve` is a loopback-only static preview; it
 must not be deployed as an authenticated API server. All `/v1/*` requests are
 rejected, not proxied to a backend. The backend runs separately via `pnpm api`.

@@ -1,5 +1,7 @@
 import React, {useEffect,useRef,useState} from 'react';
 import {FreighterWallet} from '../freighter-client.js';
+import {CactusLinkWallet} from '../cactus-link-client.js';
+import type {BrowserSigningWallet} from '../wallet-capability.js';
 import {ReclaimApi,inspectTestnetPayment,type DirectPayment,type InboxSummary} from '../reclaim-v2-client.js';
 
 type Screen='request'|'inbox'|'recoveries';
@@ -10,7 +12,7 @@ const errorText=(error:unknown):string=>{
     ? message.slice(0,180):'Action could not be completed. Check your wallet, Testnet connection and API status.';
 };
 export function WalletWorkspace({screen}:{screen:Screen}) {
-  const [wallet,setWallet]=useState<FreighterWallet|null>(null);
+  const [wallet,setWallet]=useState<BrowserSigningWallet|null>(null);
   const [api,setApi]=useState<ReclaimApi|null>(null);
   const [pending,setPending]=useState(false);
   const [abort,setAbort]=useState<AbortController|null>(null);
@@ -52,8 +54,9 @@ export function WalletWorkspace({screen}:{screen:Screen}) {
     catch(e){if(!controller.signal.aborted)setError(errorText(e));}
     finally{if(active.current===controller){active.current=null;setPending(false);setAbort(null);}}
   };
-  const connect=()=>void run(async signal=>{
-    const connected=await FreighterWallet.connect(window.freighterApi);
+  const connect=(provider:'freighter'|'cactus')=>void run(async signal=>{
+    const connected=provider==='freighter'?
+      await FreighterWallet.connect(window.freighterApi):await CactusLinkWallet.connect(window.stellar);
     if(signal.aborted)return;
     const client=new ReclaimApi(window.location.origin,connected);
     await client.authenticate(signal);
@@ -124,7 +127,10 @@ export function WalletWorkspace({screen}:{screen:Screen}) {
         <p>Authentication required. No personal inbox content is loaded.</p>}
       {wallet?
         <button type="button" disabled={pending} onClick={disconnect}>Disconnect and clear private data</button>:
-        <button type="button" disabled={pending} onClick={connect}>Connect Freighter / Varial wallet</button>}
+        <div className="decision-actions">
+          <button type="button" disabled={pending} onClick={()=>connect('freighter')}>Connect Freighter / Varial wallet</button>
+          <button type="button" disabled={pending} onClick={()=>connect('cactus')}>Connect Cactus Link wallet</button>
+        </div>}
     </div>
     {wallet&&api&&screen==='request'?<>
       <h2>1. Inspect finalized Testnet payment</h2>

@@ -1,4 +1,5 @@
-import {FreighterWallet,TESTNET_PASSPHRASE,randomHex,decodeClassicAccount} from './freighter-client.ts';
+import {TESTNET_PASSPHRASE,randomHex,decodeClassicAccount} from './freighter-client.ts';
+import type {BrowserSigningWallet} from './wallet-capability.ts';
 export interface DirectPayment {
   transactionHash:string;operationIndex:number;source:string;destination:string;
   amount:string;asset:{type:'native'}|{type:'credit';code:string;issuer:string};
@@ -91,8 +92,8 @@ export class ReclaimApi {
   private expires=0;
   private readonly transport:typeof fetch;
   readonly origin:string;
-  readonly wallet:FreighterWallet;
-  constructor(origin:string,wallet:FreighterWallet,transport:typeof fetch=fetch){
+  readonly wallet:BrowserSigningWallet;
+  constructor(origin:string,wallet:BrowserSigningWallet,transport:typeof fetch=fetch){
     this.origin=origin;this.wallet=wallet;
     const url=new URL(origin);
     if(url.origin!==origin||(!origin.startsWith('https://')&&
