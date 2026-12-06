@@ -16,7 +16,8 @@
     "web:serve": "node apps/web/scripts/serve.mjs",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "example": "node --experimental-strip-types packages/core/src/cli.ts",
-    "api": "node --experimental-strip-types apps/api/src/server.mjs"
+    "api": "node --experimental-strip-types apps/api/src/server.mjs",
+    "offline:verify": "node --experimental-strip-types packages/cli/src/run.mjs"
   },
   "devDependencies": {
     "typescript": "5.8.3"
