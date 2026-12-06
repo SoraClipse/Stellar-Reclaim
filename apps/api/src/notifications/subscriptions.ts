@@ -41,7 +41,11 @@ export function subscriptionSigningBytes(proof:SubscriptionProof):Uint8Array{
  return new TextEncoder().encode('stellar-reclaim.notification-subscription.v1\n'+PASSPHRASE[proof.network]+'\n'+JSON.stringify(canonical));
 }
 export class NotificationSubscriptions{
- constructor(private readonly db:SqlDatabase,private readonly domain:string,private readonly network:Network){
+ private readonly db:SqlDatabase;
+ private readonly domain:string;
+ private readonly network:Network;
+ constructor(db:SqlDatabase,domain:string,network:Network){
+  this.db=db;this.domain=domain;this.network=network;
   assertDomain(domain);
   if(network!=='testnet'&&network!=='public')throw new TypeError('Invalid notification network');
   this.db.exec("CREATE TABLE IF NOT EXISTS notification_subscriptions ("+
