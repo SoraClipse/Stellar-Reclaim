@@ -17,7 +17,8 @@ export function supportsCactusLink(api:unknown):api is CactusLinkApi {
 }
 export class CactusLinkWallet implements BrowserSigningWallet {
   readonly account:string;
-  private constructor(private readonly provider:CactusLinkApi,account:string){this.account=account;}
+  private readonly provider:CactusLinkApi;
+  private constructor(provider:CactusLinkApi,account:string){this.provider=provider;this.account=account;}
   static async connect(api:unknown):Promise<CactusLinkWallet>{
     if(!supportsCactusLink(api))throw new BrowserWalletError('unsupported','Wallet cannot sign SEP-53 messages or inspect the Testnet account.');
     const network=await api.getNetwork();
