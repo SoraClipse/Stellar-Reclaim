@@ -1,11 +1,19 @@
 import {DatabaseSync} from 'node:sqlite';
-import {readFileSync} from 'node:fs';
+import {readFileSync,statSync,chmodSync,mkdirSync} from 'node:fs';
+import {dirname,resolve} from 'node:path';
 
 /** Durable local SQLite adapter; use a persistent file path in deployments, not :memory:. */
 export class RecoveryStorage {
   constructor(filename) {
     if (typeof filename !== 'string' || filename.length === 0) throw new TypeError('SQLite database filename required');
+    if(filename!==':memory:'){
+      const file=resolve(filename),directory=dirname(file);
+      mkdirSync(directory,{recursive:true,mode:0o700});
+      // Do not silently reuse a DB that is readable by another OS user.
+      try{if((statSync(file).mode&0o077)!==0)throw Error('Database permissions too broad');}catch(e){if(e.code!=='ENOENT')throw e;}
+    }
     this.db = new DatabaseSync(filename);
+    if(filename!==':memory:')chmodSync(filename,0o600);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 2000;');
     this.db.exec(readFileSync(new URL('../db/migrations/001_init.sql', import.meta.url), 'utf8'));
     if (this.db.prepare('SELECT COUNT(*) AS n FROM schema_migrations WHERE version = 1').get().n !== 1) throw Error('Migration not applied');
