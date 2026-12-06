@@ -8,7 +8,7 @@
     "node": ">=22.16.0"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test packages/*/test/*.test.mjs apps/api/test/*.test.mjs apps/web/tests/*.test.mjs tests/conformance/*.test.mjs tests/load/*.test.mjs",
+    "test": "node --experimental-strip-types --test packages/*/test/*.test.mjs apps/api/test/*.test.mjs apps/web/tests/*.test.mjs tests/conformance/*.test.mjs tests/load/*.test.mjs tests/e2e/verify-evidence.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "lint": "node scripts/lint.mjs",
     "build": "tsc -p tsconfig.build.json && pnpm web:build",
@@ -19,7 +19,8 @@
     "api": "node --experimental-strip-types apps/api/src/server.mjs",
     "offline:verify": "node --experimental-strip-types packages/cli/src/run.mjs",
     "load:local": "node --experimental-strip-types tests/load/recovery-api.ts",
-    "reconcile:verified:once": "node --experimental-strip-types scripts/reconcile-refunds-once.mjs"
+    "reconcile:verified:once": "node --experimental-strip-types scripts/reconcile-refunds-once.mjs",
+    "verify:testnet:proof": "node --experimental-strip-types scripts/verify-testnet-proof.mjs"
   },
   "devDependencies": {
     "typescript": "5.8.3"
