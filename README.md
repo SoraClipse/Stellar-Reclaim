@@ -70,6 +70,7 @@ prevented by transactional persistent storage.
 
 ## Documentation
 
+- [Bounded local API latency and outage benchmarks](docs/operations/slo.md) — synthetic p50/p95 measurements with no public RPC traffic.
 - [Resumable read-only Testnet ledger observer](docs/operations/reconciliation-worker.md) — opt-in, bounded, and **not** automatic refund settlement.
 - [Authenticated SQLite Testnet API and launch gates](docs/operations/secure-api.md)
 - [Development and deployment operations](docs/operations/deployment.md)
