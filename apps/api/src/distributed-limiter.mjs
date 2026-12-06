@@ -27,7 +27,7 @@ export class DistributedLimiter {
    const row=this.read.get(key);
    if(row&&row.until>now&&row.count>=limit){this.db.exec('ROLLBACK');return false;}
    const count=row&&row.until>now?row.count+1:1;
-   this.upsert.run(key,count,now+windowMs*(count===1?1:0)+(count===1?0:row.until-now));
+   this.upsert.run(key,count,row&&row.until>now?row.until:now+windowMs);
    this.db.exec('COMMIT');return true;
   }catch(e){
    try{this.db.exec('ROLLBACK');}catch{}
