@@ -9,7 +9,8 @@
   },
   "accounts": {
     "source": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
-    "recipient": "GBQGQGB7PX6IMZJB2JJXO7DBKYQIDPJ62GCJK3WIC5OSEXPXWRSTSUCU"
+    "recipient": "GBQGQGB7PX6IMZJB2JJXO7DBKYQIDPJ62GCJK3WIC5OSEXPXWRSTSUCU",
+    "muxedRecipient": "MBQGQGB7PX6IMZJB2JJXO7DBKYQIDPJ62GCJK3WIC5OSEXPXWRSTSAAAAAAAAAAAA67JY"
   },
   "cases": [
     {
@@ -139,6 +140,63 @@
       "expected": {
         "index": 1,
         "stroops": "20000000",
+        "asset": {
+          "type": "native"
+        }
+      }
+    },
+    {
+      "id": "muxed-destination-valid",
+      "network": "testnet",
+      "kind": "muxed",
+      "hash": "9999999999999999999999999999999999999999999999999999999999999999",
+      "operations": [
+        {
+          "type": "payment",
+          "from": "source",
+          "to": "recipient",
+          "to_muxed": "muxedRecipient",
+          "to_muxed_id": "7",
+          "amount": "1.0000001",
+          "asset_type": "native"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "stroops": "10000001",
+        "destination": "muxedRecipient",
+        "asset": {
+          "type": "native"
+        }
+      }
+    },
+    {
+      "id": "path-payment-strict-send",
+      "network": "public",
+      "kind": "path-payment",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "operations": [
+        {
+          "type": "path_payment_strict_send",
+          "from": "source",
+          "to": "recipient",
+          "amount": "4",
+          "asset_type": "native",
+          "source_amount": "5.25",
+          "source_asset_type": "credit_alphanum4",
+          "source_asset_code": "USD",
+          "source_asset_issuer": "recipient"
+        }
+      ],
+      "expected": {
+        "index": 0,
+        "stroops": "40000000",
+        "sendAmount": "5.25",
+        "sendAsset": {
+          "type": "credit",
+          "code": "USD",
+          "issuer": "recipient"
+        },
         "asset": {
           "type": "native"
         }
