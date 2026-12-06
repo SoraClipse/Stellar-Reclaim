@@ -1,6 +1,8 @@
 import React, { Component, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { navigation, resolveRoute, type WorkspaceRoute } from './routes.js';
+import { RecoveryForm } from './components/RecoveryForm.js';
+import { RecipientInboxPreview } from './components/RecipientInboxPreview.js';
 
 const safetyNotice = 'Stellar payments cannot be reversed. Returning funds is always voluntary. Accepting a recovery request does not transfer funds.';
 
@@ -64,7 +66,7 @@ function Overview({ navigate }: { navigate: (path: string) => void }) {
   return (
     <section className="panel hero">
       <p className="eyebrow">TESTNET DEVELOPMENT PREVIEW</p>
-      <h1>A safer way to coordinate voluntary payment recovery.</h1>
+      <h1 id="page-title" tabIndex={-1}>A safer way to coordinate voluntary payment recovery.</h1>
       <p className="lead">Stellar Reclaim helps senders request a return and gives recipients full control over their response. This new workspace is a UI foundation; wallet and API connections are not enabled.</p>
       <button type="button" onClick={() => navigate('/request')}>Explore recovery requests</button>
     </section>
@@ -75,7 +77,7 @@ function Placeholder({ title, description }: { title: string; description: strin
   return (
     <section className="panel" aria-labelledby="page-title">
       <p className="eyebrow">WORKSPACE PREVIEW</p>
-      <h1 id="page-title">{title}</h1>
+      <h1 id="page-title" tabIndex={-1}>{title}</h1>
       <p className="lead">{description}</p>
       <div className="empty-state" role="status">
         <strong>Integration pending</strong>
@@ -88,13 +90,13 @@ function Placeholder({ title, description }: { title: string; description: strin
 function RouteContent({ route, navigate }: { route: WorkspaceRoute; navigate: (path: string) => void }) {
   switch (route.kind) {
     case 'home': return <Overview navigate={navigate} />;
-    case 'request': return <Placeholder title="Request recovery" description="Prepare a voluntary request for a mistaken payment. Signing and submission will be added in a separate integration." />;
-    case 'inbox': return <Placeholder title="Recipient inbox" description="Review requests directed to your wallet and decide whether to respond. No live wallet data is shown." />;
+    case 'request': return <RecoveryForm />;
+    case 'inbox': return <RecipientInboxPreview />;
     case 'recoveries': return <Placeholder title="Recovery receipts" description="Look up recovery status after the secure receipt API is connected. No example data is represented as real." />;
     case 'receipt': return <Placeholder title="Recovery receipt" description={`Receipt ${route.id} is not loaded. A verified receipt lookup will be added in a separate integration.`} />;
     case 'not-found': return (
       <section className="panel" role="status">
-        <h1>Page not found</h1>
+        <h1 id="page-title" tabIndex={-1}>Page not found</h1>
         <p>This workspace route does not exist.</p>
         <button type="button" onClick={() => navigate('/')}>Return to overview</button>
       </section>
@@ -104,10 +106,16 @@ function RouteContent({ route, navigate }: { route: WorkspaceRoute; navigate: (p
 
 function App() {
   const [route, navigate] = useWorkspaceRoute();
+  useEffect(() => {
+    const heading = document.getElementById('page-title');
+    heading?.focus();
+    document.title = 'Stellar Reclaim · ' + (heading?.textContent ?? 'Workspace');
+  }, [route.path]);
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <WorkspaceHeader route={route} navigate={navigate} />
-      <main className="container page-content">
+      <main id="main-content" className="container page-content">
         <div className="safety-notice" role="note"><strong>Important:</strong> {safetyNotice}</div>
         <RouteContent route={route} navigate={navigate} />
         <p className="footer-note">Non-custodial · Testnet-first · No automatic transfers · Not production-ready</p>
