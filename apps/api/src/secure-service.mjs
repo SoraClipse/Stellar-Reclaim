@@ -15,6 +15,7 @@ import {matchVoluntaryRefund,RefundMatchError} from '../../../packages/ledger/sr
 import {VerifiedRefundStore,RefundStoreError} from './refund-store.mjs';
 import {corroboratePayment,ProviderDisagreement} from './provider-agreement.mjs';
 import {StellarLedgerClient, LedgerError} from '../../../packages/ledger/src/client.ts';
+import {NotificationSubscriptions,NotificationError} from './notifications/subscriptions.ts';
 
 const HEX64=/^[0-9a-f]{64}$/;
 const errors=(status,code)=>Object.assign(new Error(code),{status,code});
@@ -40,6 +41,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
  if(network!=='testnet')throw new Error('Only testnet is enabled until verified mainnet readiness');
  const db=new RecoveryStorage(dbPath);
  const verifiedRefunds=new VerifiedRefundStore(db.db);
+ const notifications=new NotificationSubscriptions(db.db,origin,network);
  db.db.exec(`CREATE TABLE IF NOT EXISTS api_sessions(
    token_hash TEXT PRIMARY KEY CHECK(length(token_hash)=64),
    account TEXT NOT NULL, network TEXT NOT NULL CHECK(network IN ('testnet','public')),
@@ -106,7 +108,30 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     const payment=normalizePayment(lookup,signed.operationIndex);
     if(payment.type!=='payment')throw errors(422,'unsupported_payment_type');
     const saved=await verifyRecoveryRequest({request:signed,signature:body.signature,lookup,domain:origin,now:now(),store:db,signatureVerifier:verifySep53AccountSignature});
+    // The recovery request has already committed; do not report failure if the optional notice queue is unavailable.
+    try{notifications.enqueue({recipient:signed.recipient,digest:saved.digest,now:now()});}
+    catch{console.error('Notification enqueue unavailable; recovery request was saved');}
     return response(201,{digest:saved.digest,status:'requested',refundVerified:false});
+   }
+   if(request.method==='POST'&&url.pathname==='/v2/notifications/subscription'){
+    const account=principal(request),body=await json(request);
+    limiter('notification-subscription',account,12,3600000);
+    return response(200,await notifications.change({account,proof:body.proof,signature:body.signature,now:now()}));
+   }
+   if(request.method==='GET'&&url.pathname==='/v2/notifications/subscription'){
+    const account=principal(request);
+    limiter('notification-status',account,30,60000);
+    return response(200,notifications.status(account));
+   }
+   if(request.method==='GET'&&url.pathname==='/v2/notifications'){
+    const account=principal(request);
+    limiter('notification-poll',account,20,60000);
+    return response(200,notifications.poll(account,now()));
+   }
+   if(request.method==='POST'&&url.pathname==='/v2/notifications/ack'){
+    const account=principal(request),body=await json(request);
+    limiter('notification-ack',account,30,60000);
+    return response(200,notifications.acknowledge({account,id:body.id,receiptToken:body.receiptToken}));
    }
    if(request.method==='GET'&&url.pathname==='/v2/inbox'){
     const account=principal(request);
@@ -176,6 +201,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
    throw errors(404,'not_found');
   } catch(e) {
    if(e?.status)return response(e.status,{error:e.code});
+   if(e instanceof NotificationError)return response(e.code==='invalid_proof'?401:e.code==='not_subscribed'?403:409,{error:e.code});
    if(e instanceof RefundStoreError){
     return response(['duplicate_refund','overpayment','not_accepted'].includes(e.code)?409:e.code==='not_found'?404:400,{error:e.code});
    }
