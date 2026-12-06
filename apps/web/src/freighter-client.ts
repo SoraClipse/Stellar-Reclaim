@@ -37,7 +37,7 @@ function fromBase32(value:string):number[]{
 }
 function crc16(bytes:readonly number[]):number{
   let crc=0;
-  for(const byte of bytes){crc^=byte<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021)&65535:(crc<<1)&65535);}
+  for(const byte of bytes){crc^=byte<<8;for(let j=0;j<8;j++){crc=(crc&0x8000) ? (((crc<<1)^0x1021)&0xffff) : ((crc<<1)&0xffff);}}
   return crc;
 }
 /** Return the actual raw Ed25519 key, rejecting malformed or forged Stellar StrKeys. */
