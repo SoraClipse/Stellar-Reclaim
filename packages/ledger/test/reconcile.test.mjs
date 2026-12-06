@@ -123,3 +123,16 @@ test('opt-in runner opens durable SQLite and resumes from its own checkpoint',as
     await assert.rejects(()=>runLedgerObserverOnce({dbPath:':memory:',startLedger:10,source}),/durable SQLite/);
   }finally{f.dispose();}
 });
+
+test('network delay past lease expiry prevents any checkpoint or observation commit',async()=>{
+  const f=fixture();try{
+    const x=f.open();
+    await assert.rejects(()=>process(x,[L(10,[P()])],{clock:()=>161}),{code:'lease_lost'});
+    assert.equal(x.checkpoints.read('testnet').cursor,null);
+    assert.equal(count(x.db),0);
+    const done=await process(x,[L(10,[P()])],{now:161,clock:()=>162});
+    assert.equal(done.cursor,'10');
+    assert.equal(count(x.db),1);
+    x.db.close();
+  }finally{f.dispose();}
+});
