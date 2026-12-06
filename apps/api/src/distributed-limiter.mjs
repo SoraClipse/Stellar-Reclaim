@@ -1,13 +1,13 @@
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync,statSync,chmodSync} from 'node:fs';
-import {dirname,resolve} from 'node:path';
+import {dirname,resolve,isAbsolute} from 'node:path';
 
 // SQLite is a single-host shared limiter: multiple processes must use the SAME
 // durable database file. Never use a per-replica file or a network filesystem.
 export class DistributedLimiter {
  constructor(filename,{now=()=>Date.now(),failClosed=true}={}){
-  if(!filename||filename===':memory:'||!resolve(filename).startsWith('/'))throw Error('Durable absolute limiter path required');
+  if(!filename||filename===':memory:'||!isAbsolute(filename))throw Error('Durable absolute limiter path required');
   const directory=dirname(resolve(filename));
   mkdirSync(directory,{recursive:true,mode:0o700});
   this.db=new DatabaseSync(resolve(filename));
