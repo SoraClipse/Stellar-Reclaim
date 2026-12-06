@@ -78,7 +78,7 @@ test('authenticated recipient renderer labels each decision and restores focus a
 
 test('unauthenticated receipt preview does not echo route ids into screen-reader announcements',()=>{
  const app=read('../src/main.tsx');
- assert.doesNotMatch(app,/Receipt \\?\$\{route\.id\}/);
+ assert.doesNotMatch(app,/\$\{route\.id\}/);
  assert.match(app,/Receipt details require verified access/);
  assert.match(app,/id="main-content" tabIndex=\{-1\}/);
 });
