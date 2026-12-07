@@ -110,7 +110,7 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
   const pkey=await api.getAddress();
   const raw=(()=>{const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let buf=0,n=0,out=[];for(const x of pkey.address){buf=(buf<<5)|alphabet.indexOf(x);n+=5;if(n>=8){n-=8;out.push((buf>>>n)&255)}}return out.slice(1,33)})();
   const key=await crypto.subtle.importKey('raw',new Uint8Array(raw),{name:'Ed25519'},false,['verify']);
-  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Stellar Signed Message:\\nprobe'));
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Stellar Signed Message:\nprobe'));
   const sig=Uint8Array.from(atob(signature),x=>x.charCodeAt(0));
   return crypto.subtle.verify('Ed25519',key,sig,hash);
  });
