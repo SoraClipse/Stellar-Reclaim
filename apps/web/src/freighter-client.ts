@@ -90,6 +90,8 @@ export class FreighterWallet {
   }
   static async connect(api:FreighterApi|undefined):Promise<FreighterWallet>{
     if(!api)throw new BrowserWalletError('unavailable','Freighter/Varial wallet extension is unavailable.');
+    for(const name of ['isConnected','requestAccess','getAddress','getNetwork','signMessage'] as const)
+      if(typeof api[name]!=='function')throw new BrowserWalletError('unsupported','Freighter wallet capability unavailable');
     const installed=unwrapped(await api.isConnected());
     if(installed.isConnected!==true)throw new BrowserWalletError('unavailable','Install and unlock the Freighter/Varial extension.');
     await FreighterWallet.checkNetwork(api);
@@ -111,9 +113,16 @@ export class FreighterWallet {
       throw new BrowserWalletError('invalid_response','Unsupported message size');
     await this.assertCurrent();
     if(signal?.aborted)throw new BrowserWalletError('cancelled','Signing cancelled');
-    const message=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    let message:string;
+    try{message=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+    catch{throw new BrowserWalletError('invalid_response','Only UTF-8 SEP-53 messages are supported');}
     // Request the exact authenticated G-account, and pass the Testnet passphrase where supported.
-    const result=unwrapped(await this.api.signMessage(message,{address:this.account,networkPassphrase:TESTNET_PASSPHRASE}));
+    let result:Awaited<ReturnType<FreighterApi['signMessage']>>;
+    try{result=unwrapped(await this.api.signMessage(message,{address:this.account,networkPassphrase:TESTNET_PASSPHRASE}));}
+    catch(error){
+      if(error instanceof BrowserWalletError)throw error;
+      throw new BrowserWalletError('cancelled','The wallet signing request was declined or interrupted');
+    }
     if(signal?.aborted)throw new BrowserWalletError('cancelled','Signing cancelled');
     if(result.signerAddress!==this.account)throw new BrowserWalletError('wrong_account','Wallet signed using a different account');
     if(!result.signedMessage||!await verifyWalletSignature(this.account,bytes,result.signedMessage))

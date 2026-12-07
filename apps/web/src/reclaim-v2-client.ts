@@ -68,7 +68,10 @@ export async function inspectTestnetPayment(hash:string,index:number,transport:t
   return {transactionHash:id,operationIndex:index,source,destination,amount:value,asset};
 }
 export function requestMessage(origin:string,accountId:string,payment:DirectPayment,requested:string,now:number,nonce:string){
-  if(!HEX.test(nonce)||!Number.isSafeInteger(now)||!new URL(origin).origin.startsWith('http'))throw Error('Invalid request context');
+  if(!HEX.test(nonce)||!Number.isSafeInteger(now)||now<=0)throw Error('Invalid request context');
+  const url=new URL(origin);
+  if(url.origin!==origin||(!['http:','https:'].includes(url.protocol)||(url.protocol==='http:'&&!['localhost','127.0.0.1'].includes(url.hostname))))
+    throw Error('Secure recovery request origin required');
   if(accountId!==payment.source)throw Error('Only the sender may request a return');
   const requestedAmount=exactAmount(requested);
   if(parseAmount(requestedAmount)>parseAmount(payment.amount))throw Error('Requested amount exceeds original payment');
@@ -96,25 +99,32 @@ export class ReclaimApi {
   constructor(origin:string,wallet:BrowserSigningWallet,transport:typeof fetch=fetch){
     this.origin=origin;this.wallet=wallet;
     const url=new URL(origin);
-    if(url.origin!==origin||(!origin.startsWith('https://')&&
-       !['127.0.0.1','localhost'].includes(url.hostname)))throw Error('Secure API origin required');
+    if(url.origin!==origin||(!['http:','https:'].includes(url.protocol)||(url.protocol==='http:'&&!['127.0.0.1','localhost'].includes(url.hostname))))
+      throw Error('Secure API origin required');
     this.transport=transport;
   }
   clear():void{this.token=null;this.expires=0;}
   private async call(method:'GET'|'POST',path:string,body?:object,signal?:AbortSignal,auth=true):Promise<Record<string,any>>{
     if(signal?.aborted)throw Error('Cancelled');
     await this.wallet.assertCurrent();
+    if(signal?.aborted)throw Error('Cancelled');
     const response=await this.transport(this.origin+path,{
       method,redirect:'error',credentials:'omit',cache:'no-store',signal,
       headers:{accept:'application/json',...(body?{'content-type':'application/json'}:{}),
         ...(auth&&this.token?{authorization:'Bearer '+this.token}:{})},
       ...(body?{body:JSON.stringify(body)}:{})
     });
-    if(!response.headers.get('content-type')?.startsWith('application/json'))throw Error('Invalid API content type');
+    if(signal?.aborted)throw Error('Cancelled');
+    if(!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??''))
+      throw Error('Invalid API content type');
     const raw=await response.text();
     if(raw.length>65536)throw Error('Oversized API response');
     const result=record(JSON.parse(raw));
-    if(!response.ok)throw Error('API rejected '+response.status+': '+String(result.error??'request'));
+    // Untrusted remote errors must never be echoed (tokens and private metadata).
+    if(!response.ok){
+      if(response.status===401||response.status===403)this.clear();
+      throw Error('API rejected '+response.status);
+    }
     await this.wallet.assertCurrent();
     if(signal?.aborted)throw Error('Cancelled');
     return result;
@@ -134,14 +144,19 @@ export class ReclaimApi {
     if(!HEX.test(auth.token)||auth.tokenType!=='Bearer'||auth.network!=='testnet'||
       !Number.isSafeInteger(auth.expiresIn)||auth.expiresIn<1||auth.expiresIn>900)
       throw Error('Invalid authenticated session');
+    if(signal?.aborted)throw Error('Cancelled');
+    await this.wallet.assertCurrent();
+    if(signal?.aborted)throw Error('Cancelled');
     this.token=auth.token;this.expires=Math.floor(Date.now()/1000)+auth.expiresIn;
   }
+  get sessionExpiresAt():number|null{return this.token?this.expires:null;}
   async request(payment:DirectPayment,amount:string,signal?:AbortSignal):Promise<string>{
     if(payment.source!==this.wallet.account)throw Error('The sender wallet does not own this payment');
     await this.authenticate(signal);
     const {request,bytes}=requestMessage(this.origin,this.wallet.account,payment,amount,Math.floor(Date.now()/1000),randomHex());
     const signature=await this.wallet.sign(bytes,signal);
     if(Math.floor(Date.now()/1000)>=request.expiresAt)throw Error('Recovery request expired');
+    if(signal?.aborted)throw Error('Cancelled');
     const receipt=await this.call('POST','/v2/requests',{request,signature},signal);
     if(!HEX.test(receipt.digest)||receipt.status!=='requested'||receipt.refundVerified!==false)throw Error('Invalid request receipt');
     return receipt.digest;
@@ -153,11 +168,12 @@ export class ReclaimApi {
     const seen=new Set<string>();
     return response.requests.map((raw:unknown)=>{
       const item=record(raw);
-      if(item.network!=='testnet'||!HEX.test(item.digest)||seen.has(item.digest)||
-        !HEX.test(item.transactionHash)||!Number.isSafeInteger(item.operationIndex)||
+      if(item.network!=='testnet'||typeof item.digest!=='string'||!HEX.test(item.digest)||seen.has(item.digest)||
+        typeof item.transactionHash!=='string'||!HEX.test(item.transactionHash)||!Number.isSafeInteger(item.operationIndex)||
         item.operationIndex<0||item.operationIndex>=100||
         !['requested','expired','accept','decline'].includes(item.status)||
         !Number.isSafeInteger(item.expiresAt)||item.expiresAt<=0)throw Error('Invalid inbox entry');
+      if(typeof item.requestedAmount!=='string')throw Error('Invalid inbox amount');
       exactAmount(item.requestedAmount);
       if(item.asset?.type!=='native'&&!(item.asset?.type==='credit'&&
         /^[A-Za-z0-9]{1,12}$/.test(item.asset.code)&&typeof item.asset.issuer==='string'))throw Error('Invalid inbox asset');
@@ -169,7 +185,7 @@ export class ReclaimApi {
   }
   async decide(item:InboxSummary,decision:'accept'|'decline',signal?:AbortSignal):Promise<void>{
     if(item.status!=='requested'||item.expiresAt<=Math.floor(Date.now()/1000))throw Error('This request cannot be decided');
-    if(!HEX.test(item.digest)||!['accept','decline'].includes(decision))throw Error('Invalid recipient decision');
+    if(typeof item.digest!=='string'||!HEX.test(item.digest)||!['accept','decline'].includes(decision))throw Error('Invalid recipient decision');
     await this.authenticate(signal);
     // Never sign consent until the recipient's on-ledger payment has been independently checked.
     const payment=await inspectTestnetPayment(item.transactionHash,item.operationIndex,this.transport,signal);
@@ -178,17 +194,18 @@ export class ReclaimApi {
       parseAmount(item.requestedAmount)>parseAmount(payment.amount))throw Error('Payment does not match this recipient');
     const nonce=randomHex();
     const signature=await this.wallet.sign(consentBytes(this.origin,item.digest,decision,nonce),signal);
+    if(signal?.aborted)throw Error('Cancelled');
     const reply=await this.call('POST','/v2/decisions',{digest:item.digest,decision,nonce,signature},signal);
     if(reply.digest!==item.digest||reply.status!==decision||reply.refundVerified!==false||
       reply.requiresSeparatePayment!==true)throw Error('Invalid consent response');
   }
   async refund(digest:string,hash:string,index:number,signal?:AbortSignal):Promise<Record<string,any>>{
-    if(!HEX.test(digest)||!Number.isSafeInteger(index)||index<0||index>99)throw Error('Invalid refund reference');
+    if(typeof digest!=='string'||!HEX.test(digest)||!Number.isSafeInteger(index)||index<0||index>99)throw Error('Invalid refund reference');
     await this.authenticate(signal);
     return this.call('POST','/v2/refunds',{digest,transactionHash:readHash(hash),operationIndex:index},signal);
   }
   async receipt(digest:string,signal?:AbortSignal):Promise<Record<string,any>>{
-    if(!HEX.test(digest))throw Error('Invalid receipt digest');
+    if(typeof digest!=='string'||!HEX.test(digest))throw Error('Invalid receipt digest');
     await this.authenticate(signal);
     return this.call('GET','/v2/receipts/'+digest,undefined,signal);
   }
