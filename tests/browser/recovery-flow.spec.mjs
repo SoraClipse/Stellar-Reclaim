@@ -96,6 +96,14 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  await page.goto(BASE+'/inbox');
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
  await page.evaluate(()=>{window.freighterApi=window.__reclaimTestWallet;});
+ // Confirm the browser SDK's wallet adapter can be accessed with no API call.
+ const checkError=await page.evaluate(async()=>{
+  const wallet=window.freighterApi;
+  const key=(await wallet.getAddress()).address;
+  const prefix='Stellar Signed Message:\\n';
+  return {connected:await wallet.isConnected(),network:await wallet.getNetwork(),keyLength:key.length,prefixLength:prefix.length};
+ });
+ console.log('PRECONNECT_WALLET',JSON.stringify(checkError));
  // Preserve the legacy wallet adapter global after app boot; then ensure its
  // exact port can be used independently in Chromium.
  const initialMock=await page.evaluate(async()=>{
