@@ -8,5 +8,5 @@
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src/**/*.ts", "../protocol/src/**/*.ts", "../auth/src/**/*.ts", "../core/src/**/*.ts", "../wallet-sdk/src/**/*.ts", "../auth/src/**/*.d.ts"]
+  "include": ["src/**/*.ts", "../protocol/src/**/*.ts", "../auth/src/**/*.ts", "../core/src/**/*.ts", "../wallet-sdk/src/**/*.ts", "../auth/src/**/*.d.ts", "src/**/*.d.ts"]
 }
