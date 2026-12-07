@@ -31,6 +31,7 @@ test('4 + 6 XLM partial refunds exhaust the cap and reject overpayment, replay a
   const c=new PartialRefundCommands(f.st.db);
   assert.equal(c.status(f.digest).remainingStroops,'100000000');
   assert.equal(credit(c,f.digest,901,'40000000').remainingStroops,'60000000');
+  assert.throws(()=>credit(c,f.digest,901,'40000000'),/duplicate_refund/);
   assert.throws(()=>credit(c,f.digest,902,'60000001'),/overpayment/);
   assert.equal(credit(c,f.digest,903,'60000000').status,'refunded');
   assert.throws(()=>credit(c,f.digest,901,'40000000'),/overpayment|duplicate_refund/);
@@ -47,5 +48,17 @@ test('distinct concurrent DB connections cannot credit more than the remaining c
   assert.equal(credit(other,f.digest,912,'40000000').remainingStroops,'0');
   assert.equal(first.status(f.digest).refundedOperations.length,2);
   assert.throws(()=>credit(first,f.digest,912,'40000000'),/overpayment|duplicate_refund/);
+ }finally{second.close();f.clean();}
+});
+
+test('a held SQLite writer lock prevents concurrent credit and leaves balances intact',()=>{
+ const f=fixture();const second=new RecoveryStorage(join(f.dir,'db.sqlite'));
+ try{
+  const other=new PartialRefundCommands(second.db);
+  f.st.db.exec('BEGIN IMMEDIATE');
+  try{assert.throws(()=>credit(other,f.digest,950,'10000000'),/database is locked/);}
+  finally{f.st.db.exec('ROLLBACK');}
+  assert.equal(other.status(f.digest).remainingStroops,'100000000');
+  assert.equal(credit(other,f.digest,950,'10000000').remainingStroops,'90000000');
  }finally{second.close();f.clean();}
 });
