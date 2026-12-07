@@ -2,9 +2,16 @@
 
 **A non-custodial recovery coordination protocol for mistaken Stellar payments.**
 
-[![CI](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SoraClipse/Stellar-Reclaim/actions)
+[![Stellar](https://img.shields.io/badge/Stellar-Testnet-7B68EE?style=flat-square&logo=stellar)](https://stellar.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://github.com/SoraClipse/Stellar-Reclaim/blob/main/package.json)
+[![React](https://img.shields.io/badge/React-19.2.0-149ECA?style=flat-square&logo=react&logoColor=white)](https://github.com/SoraClipse/Stellar-Reclaim/blob/main/package.json)
+[![Stellar SDK](https://img.shields.io/badge/Stellar%20SDK-16.4.0-6C47FF?style=flat-square&logo=stellar)](https://github.com/SoraClipse/Stellar-Reclaim/blob/main/package.json)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.16-43853D?style=flat-square&logo=nodedotjs&logoColor=white)](https://github.com/SoraClipse/Stellar-Reclaim/blob/main/package.json)
+[![Playwright](https://img.shields.io/badge/Playwright-1.57.0-2EAD33?style=flat-square&logo=playwright&logoColor=white)](https://github.com/SoraClipse/Stellar-Reclaim/blob/main/package.json)
+[![Network](https://img.shields.io/badge/network-testnet-yellow?style=flat-square)](https://stellar.org/developers)
+[![CI](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/ci.yml)
 [![Browser E2E](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/browser-e2e.yml/badge.svg?branch=main)](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/browser-e2e.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
 Stellar Reclaim gives senders and recipients a structured, verifiable way to coordinate voluntary returns of mistaken payments. It combines Stellar ledger evidence, wallet-signed requests, explicit recipient consent and independently matched refund operations without taking custody of funds.
 
