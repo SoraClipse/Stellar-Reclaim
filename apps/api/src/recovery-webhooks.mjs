@@ -68,6 +68,23 @@ export function sendPinnedHttps(origin,{headers,body,resolvedAddresses,signal}){
  });
 }
 
+/** Durable receiver-side replay guard, independent of the delivery sender. */
+export class WebhookReplayGuard{
+ constructor(db,{now=()=>Math.floor(Date.now()/1000)}={}){
+  this.db=db;this.now=now;
+  db.exec("CREATE TABLE IF NOT EXISTS webhook_seen_ids(id TEXT PRIMARY KEY CHECK(length(id)=64),expires_at INTEGER NOT NULL);");
+ }
+ verifyAndConsume(secret,envelope){
+  if(!verifyWebhookSignature(secret,{...envelope,now:this.now()}))return false;
+  this.db.exec('BEGIN IMMEDIATE');
+  try{
+   const tick=this.now();
+   this.db.prepare('DELETE FROM webhook_seen_ids WHERE expires_at<=?').run(tick);
+   const inserted=this.db.prepare('INSERT OR IGNORE INTO webhook_seen_ids VALUES(?,?)').run(envelope.id,tick+300).changes;
+   this.db.exec('COMMIT');return inserted===1;
+  }catch{try{this.db.exec('ROLLBACK');}catch{}return false;}
+ }
+}
 export class RecoveryWebhooks{
  constructor(db,{now=()=>Math.floor(Date.now()/1000),lookup=dnsLookup,transport=sendPinnedHttps}={}){
   this.db=db;this.now=now;this.lookup=lookup;this.transport=transport;
@@ -99,13 +116,15 @@ export class RecoveryWebhooks{
   if(!HEX.test(subscriptionId)||typeof owner!=='string')fail('invalid_owner');
   return this.tx(()=>{
    const changed=this.db.prepare('UPDATE recovery_webhook_subscriptions SET enabled=0,secret=? WHERE id=? AND owner=? AND enabled=1').run(randomBytes(32).toString('hex'),subscriptionId,owner).changes;
-   this.db.prepare("UPDATE recovery_webhook_events SET status='dead' WHERE subscription_id=? AND status='queued'").run(subscriptionId);
+   if(changed===1)this.db.prepare("UPDATE recovery_webhook_events SET status='dead' WHERE subscription_id=? AND status IN ('queued','leased')").run(subscriptionId);
    return changed===1;
   });
  }
  enqueue({subscriptionId,key,kind,payload}){
   if(typeof subscriptionId!=='string'||!HEX.test(subscriptionId)||typeof key!=='string'||key.length<1||key.length>128||
-    !EVENT.test(kind)||!payload||typeof payload!=='object'||Array.isArray(payload))fail('invalid_event');
+    !EVENT.test(kind)||!payload||typeof payload!=='object'||Array.isArray(payload)||
+   Object.keys(payload).some(k=>!['requestDigest','status','network'].includes(k))||
+   !HEX.test(payload.requestDigest)||!['requested','accepted','declined','partially_refunded','refunded','expired'].includes(payload.status)||payload.network!=='testnet')fail('invalid_event');
   let body;try{body=JSON.stringify({version:1,kind,payload});}catch{fail('invalid_event');}
   if(Buffer.byteLength(body)>4096)fail('payload_too_large');
   return this.tx(()=>{
