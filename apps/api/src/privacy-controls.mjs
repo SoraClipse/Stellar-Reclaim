@@ -30,7 +30,8 @@ export class PrivacyControls{
    // Private notes, subscription, delivery metadata, and session-independent
    // UI preferences can be removed. The canonical signed request cannot.
    const notes=this.db.prepare("DELETE FROM recovery_private_notes WHERE network='testnet' AND account=?").run(actor).changes;
-   const deliveries=this.db.prepare("DELETE FROM notification_deliveries WHERE network='testnet' AND account=?").run(actor).changes;
+   const deliveries=this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='notification_deliveries'").get()
+    ?this.db.prepare("DELETE FROM notification_deliveries WHERE network='testnet' AND account=?").run(actor).changes:0;
    const blocks=this.db.prepare("DELETE FROM recipient_blocks WHERE recipient=?").run(actor).changes;
    const reports=this.db.prepare("DELETE FROM recipient_abuse_reports WHERE recipient=?").run(actor).changes;
    this.db.prepare("DELETE FROM recovery_privacy_preferences WHERE network='testnet' AND account=?").run(actor);
