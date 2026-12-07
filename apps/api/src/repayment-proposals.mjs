@@ -74,7 +74,8 @@ export class RepaymentProposalService{
   const data=JSON.parse(r.canonical_json);
   if(data.network!==p.network||data.recipient!==actor||data.originalSender!==p.sender)fail('not_found');
   if(p.installments.reduce((n,x)=>n+BigInt(x.amountStroops),0n)>amountFromDecimal(data.requestedAmount))fail('overpayment');
-  if(!await this.verify(actor,signature,bytes))fail('invalid_signature');
+  let valid=false;try{valid=await this.verify(actor,signature,bytes);}catch{valid=false;}
+  if(!valid)fail('invalid_signature');
   const id=randomBytes(32).toString('hex');
   this.db.exec('BEGIN IMMEDIATE');
   try{
@@ -92,7 +93,8 @@ export class RepaymentProposalService{
   if(!row||row.sender!==actor||row.request_digest!==ack.digest)fail('not_found');
   if(now>=row.expires_at||now>=ack.expiresAt||now<ack.issuedAt-30)fail('expired');
   let bytes;try{bytes=acknowledgementSigningBytes(ack);}catch{fail('invalid_acknowledgement');}
-  if(!await this.verify(actor,signature,bytes))fail('invalid_signature');
+  let valid=false;try{valid=await this.verify(actor,signature,bytes);}catch{valid=false;}
+  if(!valid)fail('invalid_signature');
   this.db.exec('BEGIN IMMEDIATE');
   try{
    const updated=this.db.prepare('UPDATE voluntary_repayment_proposals SET acknowledged_at=?,ack_signature=?,ack_nonce=? WHERE proposal_id=? AND acknowledged_at IS NULL AND expires_at>?')
