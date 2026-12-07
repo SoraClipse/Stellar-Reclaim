@@ -27,7 +27,7 @@ export function deploymentConfig(env){
  if(env.RECLAIM_NETWORK&&env.RECLAIM_NETWORK!=='testnet')throw Error('Testnet only');
  return {origin:expected.origin,dbPath:resolve(dbPath),limitPath:resolve(limitPath),port,allowed,key};
 }
-const tracedPaths=new Set(['/health','/v2/challenges','/v2/auth','/v2/requests','/v2/inbox','/v2/refunds','/v2/decisions','/v2/notifications','/v2/notifications/subscription','/v2/notifications/ack']);
+const tracedPaths=new Set(['/health','/v2/challenges','/v2/auth','/v2/logout','/v2/requests','/v2/inbox','/v2/refunds','/v2/decisions','/v2/notifications','/v2/notifications/subscription','/v2/notifications/ack']);
 export function redactedRoute(path){return tracedPaths.has(path)?path:/^\/v2\/receipts\/[0-9a-f]{64}$/.test(path)?'/v2/receipts/:digest':'other';}
 export function createOperationsServer(config,{now=()=>Date.now()}={}){
  const limiter=new DistributedLimiter(config.limitPath,{now});
