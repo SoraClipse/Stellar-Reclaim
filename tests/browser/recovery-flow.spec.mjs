@@ -101,6 +101,20 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  const scriptErrors=await page.evaluate(()=>({walletMethods:Object.keys(window.freighterApi??{}),url:window.location.origin}));
  console.log('MOCK_CONTEXT',JSON.stringify(scriptErrors));
  console.log('MOCK_REQUESTS',JSON.stringify({authorized,inboxCalls}));
+ const mockStage=await page.evaluate(async()=>{
+  const a=window.freighterApi;
+  let result={};
+  try {result.connected=await a.isConnected();}catch(e){result.connectedError=String(e);}
+  try {result.network=await a.getNetwork();}catch(e){result.networkError=String(e);}
+  try {result.access=await a.requestAccess();}catch(e){result.accessError=String(e);}
+  try {result.address=await a.getAddress();}catch(e){result.addressError=String(e);}
+  try {const sig=await a.signMessage('probe');result.signed=typeof sig?.signedMessage==='string';}catch(e){result.signError=String(e);}
+  return result;
+ });
+ console.log('MOCK_STAGE',JSON.stringify({connected:mockStage.connected,network:mockStage.network,
+  accessOk:!!mockStage.access?.address,addressOk:!!mockStage.address?.address,signed:mockStage.signed,
+  signError:mockStage.signError}));
+
  await expect(async()=>{
   const text=await page.locator('p[role="alert"]').innerText();
   if(text)throw Error('Mock wallet failed: '+text);
