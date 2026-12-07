@@ -37,7 +37,7 @@ test('rejects mismatched amounts, destination, provider absence and wrong ledger
  const altered=structuredClone(source);altered[C].amount='7';
  await assert.rejects(()=>verifyScenario(manifest,{client:client(altered)}),/amount/);
  const redirected=structuredClone(source);redirected[B].to=recipient;
- await assert.rejects(()=>verifyScenario(manifest,{client:client(redirected)}),/mismatch/);
+ await assert.rejects(()=>verifyScenario(manifest,{client:client(redirected)}),{code:'mismatch'});
  const reversed=structuredClone(source);reversed[B].ledger=99;
  await assert.rejects(()=>verifyScenario(manifest,{client:client(reversed)}),/order/);
  await assert.rejects(()=>verifyScenario(manifest,{client:{network:'public',lookup:async()=>{}}}),/Testnet/);
