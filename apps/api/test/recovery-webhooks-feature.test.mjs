@@ -22,6 +22,9 @@ test('strict HTTPS origin, public DNS and mixed-address SSRF protection',async()
  assert.equal(validateWebhookUrl(endpoint),endpoint);
  await assert.rejects(()=>resolvePublicEndpoints(endpoint,{lookup:async()=>[{address:'93.184.216.34'},{address:'127.0.0.1'}]}),{code:'ssrf_blocked'});
  await assert.rejects(()=>resolvePublicEndpoints(endpoint,{lookup:async()=>[{address:'10.0.0.8'}]}),{code:'ssrf_blocked'});
+ await assert.rejects(()=>resolvePublicEndpoints(endpoint,{lookup:async()=>[{address:'198.19.5.2'}]}),{code:'ssrf_blocked'});
+ await assert.rejects(()=>resolvePublicEndpoints(endpoint,{lookup:async()=>[{address:'fe80::1'}]}),{code:'ssrf_blocked'});
+ await assert.rejects(()=>resolvePublicEndpoints(endpoint,{lookup:async()=>[{address:'2001:db8::1'}]}),{code:'ssrf_blocked'});
  await assert.rejects(()=>resolvePublicEndpoints(endpoint,{lookup:async()=>{throw Error('unavailable');}}),{code:'dns_unavailable'});
  assert.deepEqual(await resolvePublicEndpoints(endpoint,{lookup:async()=>[{address:'93.184.216.34'}]}),['93.184.216.34']);
 });
