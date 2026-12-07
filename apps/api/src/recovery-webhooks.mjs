@@ -29,7 +29,7 @@ function publicIP(address){
  if(isIP(address)===4)return !IP4PRIVATE.test(address)&&!address.startsWith('192.0.0.')&&!address.startsWith('192.0.2.')&&!address.startsWith('198.51.100.')&&!address.startsWith('203.0.113.');
  if(isIP(address)!==6)return false;
  const a=address.toLowerCase();
- return !a.startsWith('::ffff:')&&!a.startsWith('fc')&&!a.startsWith('fd')&&!a.startsWith('fe8')&&!a.startsWith('fe9')&&!a.startsWith('fea')&&!a.startsWith('feb')&&!a.startsWith('ff')&&!['::','::1'].includes(a)&&!a.startsWith('2001:db8:');
+ return /^[23][0-9a-f]{0,3}:/.test(a)&&!a.startsWith('2001:db8:');
 }
 export async function resolvePublicEndpoints(origin,{lookup=dnsLookup}={}){
  const host=new URL(validateWebhookUrl(origin)).hostname;
