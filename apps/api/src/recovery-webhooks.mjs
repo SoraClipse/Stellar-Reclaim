@@ -9,7 +9,7 @@ import {request as httpsRequest} from 'node:https';
 const HEX=/^[0-9a-f]{64}$/;
 const HOST=/^[a-z0-9.-]{1,253}$/;
 const EVENT=/^[a-z][a-z0-9_.-]{0,63}$/;
-const IP4PRIVATE=/^(?:10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|19[89]\.18\.|22[4-9]\.|23\d\.|24\d\.|25[0-5]\.)/;
+const IP4PRIVATE=/^(?:10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|198\.(?:18|19)\.|22[4-9]\.|23\d\.|24\d\.|25[0-5]\.)/;
 const fail=code=>{throw new WebhookError(code);};
 const sha=s=>createHash('sha256').update(s).digest('hex');
 export class WebhookError extends Error{constructor(code){super(code);this.code=code;this.name='WebhookError';}}
