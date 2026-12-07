@@ -10,14 +10,14 @@ const H=n=>n.toString(16).padStart(64,'0');
 const A='GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 const B='GBQGQGB7PX6IMZJB2JJXO7DBKYQIDPJ62GCJK3WIC5OSEXPXWRSTSUCU';
 const origin='https://reclaim.example.org',digest=H(77);
-function fixture(){
+function fixture({overrideVerify=null}={}){
  const dir=mkdtempSync(join(tmpdir(),'proposal57-')),st=new RecoveryStorage(join(dir,'database.sqlite'));
  const request={network:'testnet',transactionHash:H(500),operationIndex:0,originalSender:A,recipient:B,
    returnDestination:A,originalAmount:'10',requestedAmount:'10',asset:{type:'native'},expiresAt:5000};
  st.db.prepare('INSERT INTO recovery_requests(digest,network,transaction_hash,operation_index,original_sender,recipient,nonce,canonical_json,signature,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
   .run(digest,'testnet',H(500),0,A,B,H(2),JSON.stringify(request),'signature',5000);
  let now=1000,verify=async(account,sig,bytes)=>sig===Buffer.from(bytes).toString('hex')&&[A,B].includes(account);
- const service=new RepaymentProposalService(st.db,{origin,now:()=>now,verify});
+ const service=new RepaymentProposalService(st.db,{origin,now:()=>now,verify:overrideVerify??verify});
  return {service,now(v){now=v;},close(){st.close();rmSync(dir,{recursive:true,force:true});}};
 }
 const proposal=()=>({version:1,domain:origin,network:'testnet',digest,recipient:B,sender:A,purpose:'voluntary_repayment',nonce:H(900),
@@ -84,4 +84,23 @@ test('real SEP-53 Ed25519 signatures authorize proposal and acknowledgement',asy
    nonce:H(1557),issuedAt:1000,expiresAt:1100};
   assert.equal((await s.acknowledge({actor:sender.address,ack,signature:signSep53(acknowledgementSigningBytes(ack),sender.privateKey)})).status,'acknowledged');
  }finally{store.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('signature-verification delays cannot commit an expired proposal or acknowledgement',async()=>{
+ let f,phase='proposal';
+ f=fixture({overrideVerify:async()=>{if(phase==='proposal')f.now(1150);return true;}});
+ try{
+  await assert.rejects(f.service.propose({actor:B,proposal:proposal(),signature:'mock'}),/expired/);
+ }finally{f.close();}
+ phase='propose';
+ f=fixture({overrideVerify:async()=>{if(phase==='ack')f.now(1150);return true;}});
+ try{
+  const p=proposal();
+  const made=await f.service.propose({actor:B,proposal:p,signature:'mock'});
+  const ack={domain:origin,network:'testnet',digest,proposalId:made.proposalId,sender:A,nonce:H(999),
+   issuedAt:1000,expiresAt:1200};
+  phase='ack';
+  await assert.rejects(f.service.acknowledge({actor:A,ack,signature:'mock'}),/expired/);
+  assert.equal(f.service.status({actor:A,proposalId:made.proposalId}).status,'expired');
+ }finally{f.close();}
 });
