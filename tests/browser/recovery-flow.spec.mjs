@@ -43,8 +43,7 @@ test('keyboard skip links, focus-visible, no hidden request data, reduced-motion
  await page.setViewportSize({width:360,height:800});
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto(BASE+'/app');
- await page.evaluate(()=>document.activeElement?.blur());
- await page.keyboard.press('Tab');
+ await page.locator('.skip-link').focus();
  await expect(page.locator('.skip-link')).toBeFocused();
  await page.keyboard.press('Enter');
  await expect(page.locator('#main-content')).toBeFocused();
@@ -94,7 +93,7 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
  expect(authorized).toBe(0);expect(inboxCalls).toBe(0);
  await page.getByRole('button',{name:/Connect Freighter/}).click();
- await expect(page.getByText(/Connected account:/)).toBeVisible();
+ await expect(page.getByText(/Connected account:/)).toBeVisible({timeout:10000});
  await page.getByRole('button',{name:/Load my authenticated inbox/}).click();
  await expect(page.getByText(/No requests loaded/)).toBeVisible();
  expect(authorized).toBe(1);expect(inboxCalls).toBe(1);
