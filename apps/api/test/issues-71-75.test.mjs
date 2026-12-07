@@ -9,7 +9,7 @@ import {RecoveryStorage} from '../src/storage.mjs';
 import {AbusePolicy} from '../src/abuse-policy.mjs';
 import {PrivacyControls} from '../src/privacy-controls.mjs';
 import {canonicalConsentSignatureMessage,canonicalRequestSignatureMessage,createDeveloperClient} from '../../../packages/developer-sdk/src/index.ts';
-import {createWalletComponentModel,walletView} from '../../../packages/wallet-components/src/index.tsx';
+import {createWalletComponentModel,walletView} from '../../../packages/wallet-components/src/index.ts';
 const account=()=>StrKey.encodeEd25519PublicKey(generateKeyPairSync('ed25519').publicKey.export({format:'der',type:'spki'}).subarray(-32));
 const sender=account(),recipient=account(),stranger=account(),hash=c=>c.repeat(64);
 function fixture(){
