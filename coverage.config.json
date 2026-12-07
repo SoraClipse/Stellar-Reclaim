@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "runner": "Node.js 22.16+ built-in V8 test coverage",
+  "targets": [
+    "apps/api/src/secure-service.mjs",
+    "apps/api/src/session-lifecycle.mjs",
+    "apps/api/src/refund-store.mjs",
+    "apps/api/src/settlement-projection.mjs",
+    "apps/api/src/recovery-webhooks.mjs",
+    "packages/auth/src/sep53.ts"
+  ],
+  "tests": [
+    "apps/api/test/secure-service.test.mjs",
+    "apps/api/test/session-lifecycle-feature.test.mjs",
+    "apps/api/test/settlement-projection.test.mjs",
+    "apps/api/test/critical-regressions-feature.test.mjs",
+    "apps/api/test/recovery-webhooks-feature.test.mjs",
+    "packages/auth/test/challenge.test.mjs"
+  ],
+  "notes": "This is an actual executed-test baseline, not an extrapolated full-repository coverage number."
+}
