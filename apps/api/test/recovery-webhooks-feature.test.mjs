@@ -67,7 +67,7 @@ test('bounded retries dead-letter failures and do not multiply event identities'
   f.now(1090);assert.equal((await f.service.deliverNext()).status,'dead');
   assert.equal(await f.service.deliverNext(),null);
   const row=f.db.db.prepare('SELECT attempts,status FROM recovery_webhook_events WHERE id=?').get(job.eventId);
-  assert.deepEqual(row,{attempts:3,status:'dead'});
+  assert.deepEqual({...row},{attempts:3,status:'dead'});
  }finally{f.close();}
 });
 test('atomic lease excludes concurrent workers and timed-out third attempt dead-letters',async()=>{
