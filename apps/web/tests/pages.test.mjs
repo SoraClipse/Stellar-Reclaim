@@ -30,7 +30,8 @@ test('entry point mounts React, guards rendering and retains voluntary warning',
 test('browser document loads React workspace, not old inline v1 prototype', () => {
   const html = read('../public/index.html');
   assert.match(html, /<div id="root"><\/div>/);
-  assert.match(html, /react-dom\/client/);
+  assert.doesNotMatch(html, /https:\/\/esm\.sh/);
+  assert.match(read('../scripts/build.mjs'), /bundle: true/);
   assert.match(html, /src="\/main\.js"/);
   assert.doesNotMatch(html, /freighterApi|onclick=|\/v1\/challenge/);
 });

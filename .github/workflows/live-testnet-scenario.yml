@@ -22,4 +22,10 @@ jobs:
       - name: Live Horizon proof with public historical Testnet hashes
         env:
           RECLAIM_TESTNET_SCENARIO_FILE: tests/fixtures/live-testnet-public.json
+          RECLAIM_TESTNET_REPORT_FILE: testnet-read-only-report.json
         run: corepack pnpm verify:testnet:scenario
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-testnet-read-only-verification-report
+          path: testnet-read-only-report.json
+          if-no-files-found: error
