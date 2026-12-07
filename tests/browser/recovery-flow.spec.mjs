@@ -26,6 +26,7 @@ test('deterministic unavailable and wrong-network wallet paths present accessibl
  await page.route('**/v2/**',route=>{apiRequests++;return route.abort();});
  await page.goto(BASE+'/inbox');
  await expect(page.getByRole('heading',{name:'Recipient inbox'})).toBeVisible();
+ await page.evaluate(()=>{window.freighterApi=undefined;});
  await page.getByRole('button',{name:/Connect Freighter/}).click();
  await expect(page.getByRole('alert')).toContainText(/Action could not be completed|unavailable/i);
  await page.evaluate(()=>{window.freighterApi={
@@ -47,7 +48,7 @@ test('keyboard skip links, focus-visible, no hidden request data, reduced-motion
  await expect(page.locator('.skip-link')).toBeFocused();
  await page.keyboard.press('Enter');
  await expect(page.locator('#main-content')).toBeFocused();
- await expect(page.locator('body')).not.toHaveJSProperty('scrollWidth',99999);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.getByRole('link',{name:'Inbox'}).click();
  await expect(page.locator('#page-title')).toBeFocused();
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
@@ -55,8 +56,10 @@ test('keyboard skip links, focus-visible, no hidden request data, reduced-motion
 });
 test('network and wallet signing failures do not claim a completed refund',async({page})=>{
  await page.goto(BASE+'/recoveries');
+ await expect(page.getByRole('heading',{name:'Refund verification'})).toBeVisible();
+ await page.evaluate(()=>{window.freighterApi=undefined;});
  await page.getByRole('button',{name:/Connect Freighter/}).click();
- await expect(page.getByRole('alert')).toBeVisible();
+ await expect(page.getByRole('alert')).toContainText(/unavailable/i);
  await expect(page.getByText(/Only a separately finalized/)).toHaveCount(0);
  await expect(page.getByRole('button',{name:/Submit finalized refund evidence/})).toHaveCount(0);
 });
@@ -100,6 +103,8 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  await page.getByRole('button',{name:/Connect Freighter/}).click();
  await expect(page.getByText(/Connected account:/)).toBeVisible({timeout:10000});
  await page.getByRole('button',{name:/Load my authenticated inbox/}).click();
+ await expect.poll(()=>inboxCalls).toBe(1);
+ await expect(page.getByRole('status')).toContainText('Action completed.');
  await expect(page.getByText(/No requests loaded/)).toBeVisible();
  expect(authorized).toBe(1);expect(inboxCalls).toBe(1);
  await expect(page.getByRole('button',{name:/Accept request/})).toHaveCount(0);
