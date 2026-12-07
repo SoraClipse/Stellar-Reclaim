@@ -4,8 +4,7 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 const paths=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)
- .filter(p=>/\.(?:mjs|js|ts|tsx|json|ya?ml|md|env|sh)$/.test(p))
- .filter(p=>!p.startsWith('tests/fixtures/')&&!p.startsWith('docs/verification/'));
+ .filter(p=>/\.(?:mjs|js|ts|tsx|json|ya?ml|md|env|sh)$/.test(p));
 const findings=[];
 for(const path of paths){
  let content;

@@ -3,14 +3,6 @@ import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {StrKey} from '@stellar/stellar-sdk';
 
 const BASE='http://127.0.0.1:4173';
-const challenge='Stellar Reclaim wallet authentication';
-const walletMock=({wrongNetwork=false,denyAccess=false}={})=>({isConnected:async()=>({isConnected:true}),
- requestAccess:async()=>denyAccess?{error:{message:'declined'}}:{address:'G'+'A'.repeat(55)},
- getAddress:async()=>({address:'G'+'A'.repeat(55)}),
- getNetwork:async()=>({network:wrongNetwork?'PUBLIC':'TESTNET',
-  networkPassphrase:wrongNetwork?'Public Global Stellar Network ; September 2015':'Test SDF Network ; September 2015'}),
- signMessage:async()=>{throw Error('Mock wallet does not sign real SEP-53 messages');}
-});
 test('browser routes are navigable and public information stays non-custodial',async({page})=>{
  await page.goto(BASE+'/');
  await expect(page.getByRole('heading',{name:/Ask for a return/})).toBeVisible();

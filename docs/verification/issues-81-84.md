@@ -1,11 +1,13 @@
 # Issues #81–84: reproducible quality and deployment verification
 
 ## #81 Browser E2E
-Run `corepack pnpm browser:install`, `corepack pnpm web:build`, then `corepack pnpm browser:e2e`.
-The Playwright Chromium suite tests the compiled browser app over a loopback-only local server; it verifies public navigation, keyboard focus, reduced-motion/mobile and deterministic unavailable/wrong-network mock-wallet failures. It does not seed wallet secrets, trigger real signing, or assert live payment execution. The tests fail if the app cannot load.
+Run `corepack pnpm install --frozen-lockfile`, `corepack pnpm web:build`, `corepack pnpm exec playwright install --with-deps chromium` (on a supported OS such as Ubuntu 24.04), then `corepack pnpm browser:e2e`.
+The Playwright Chromium suite tests the compiled browser app over a loopback-only local server; it verifies public navigation, keyboard focus, reduced-motion/mobile and deterministic unavailable/wrong-network mock-wallet failures plus a throwaway-key SEP-53 mock wallet authentication and protected inbox flow. It does not use production wallet secrets, send real payments or claim live wallet-extension execution. The tests fail if the app cannot load.
 
 ## #82 Adversarial security
 Run `corepack pnpm security:adversarial`. The seeded 256-case mutation corpus plus forgery, domain/nonce/network binding, atomic replay and concurrent settlement tests use throwaway keys and temporary local SQLite. Their purpose is defense regression, not a formal audit or proof of an exhaustive vulnerability absence.
+
+See [the explicit adversarial findings and limitations](../security/adversarial-findings-81-84.md).
 
 ## #83 Live Testnet evidence
 Run `RECLAIM_TESTNET_SCENARIO_FILE=tests/fixtures/live-testnet-public.json corepack pnpm verify:testnet:scenario`.
