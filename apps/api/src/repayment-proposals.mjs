@@ -93,6 +93,8 @@ export class RepaymentProposalService{
   const now=this.now(),row=this.get.get(ack.proposalId);
   if(!row||row.sender!==actor||row.request_digest!==ack.digest)fail('not_found');
   if(now>=row.expires_at||now>=ack.expiresAt||now<ack.issuedAt-30)fail('expired');
+  const request=this.request.get(row.request_digest);
+  if(!request||!Number.isSafeInteger(JSON.parse(request.canonical_json).expiresAt)||now>=JSON.parse(request.canonical_json).expiresAt)fail('expired_request');
   if(ack.expiresAt-ack.issuedAt>300)fail('invalid_acknowledgement');
   let bytes;try{bytes=acknowledgementSigningBytes(ack);}catch{fail('invalid_acknowledgement');}
   let valid=false;try{valid=await this.verify(actor,signature,bytes);}catch{valid=false;}
