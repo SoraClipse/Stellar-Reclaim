@@ -2,7 +2,7 @@ name: Browser Playwright E2E
 on:
   pull_request:
   push:
-    branches: [main, 'feat/issues-81-84-mariam']
+    branches: [main, 'feat/issues-81-84-mariam', 'fix/appeal-readiness-browser-readme']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,3 +24,16 @@ jobs:
         run: corepack pnpm exec playwright install --with-deps chromium
       - name: Browser E2E against local compiled UI
         run: corepack pnpm browser:e2e
+
+      - name: Preserve browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failure-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+            tests/browser/test-results/
+            tests/browser/playwright-report/
+          if-no-files-found: warn
+          retention-days: 7
