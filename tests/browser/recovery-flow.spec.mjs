@@ -117,6 +117,14 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
   accessOk:!!mockStage.access?.address,addressOk:!!mockStage.address?.address,signed:mockStage.signed,
   signError:mockStage.signError,requestsSeen}));
 
+ const verifyMock=await page.evaluate(async()=>{
+  const api=window.freighterApi;
+  const pubkey=(await api.getAddress()).address;
+  const keyBytes=new Uint8Array();
+  const all=await api.signMessage('probe');
+  return {sigLength:all.signedMessage?.length??0,claimMatches:all.signerAddress===pubkey};
+ });
+ console.log('MOCK_SIGN_RESULT',JSON.stringify(verifyMock));
  await expect(async()=>{
   const text=await page.locator('p[role="alert"]').innerText();
   if(text)throw Error('Mock wallet failed: '+text+'; requests='+requestsSeen.join(','));
