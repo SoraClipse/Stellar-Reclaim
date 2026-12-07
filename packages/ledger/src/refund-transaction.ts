@@ -1,4 +1,4 @@
-import {Networks,TransactionBuilder,Account,Asset,Operation,Memo,StrKey} from '@stellar/stellar-sdk';
+import {Networks,TransactionBuilder,Transaction,Account,Asset,Operation,Memo,StrKey} from '@stellar/stellar-sdk';
 import {parseStroops,formatStroops} from '../../core/src/index.ts';
 import type {Asset as ReclaimAsset} from './normalize.ts';
 import {validateRefundAsset,validateRefundTrustlines,type AccountBalances} from './issued-asset-guards.ts';
@@ -51,6 +51,7 @@ export async function approveVoluntaryRefund(preview:RefundPreview,approved:bool
  if(preview.networkPassphrase!==Networks.TESTNET||preview.operationCount!==1||preview.signatures!==0)
   throw new TypeError('Refuse invalid signing preview');
  const tx=TransactionBuilder.fromXDR(preview.xdr,Networks.TESTNET);
+ if(!(tx instanceof Transaction))throw new TypeError('Fee bump refund unsupported');
  if(tx.signatures.length!==0||tx.operations.length!==1||tx.operations[0]?.type!=='payment'||
     tx.source!==preview.source||tx.operations[0].destination!==preview.destination||
     tx.operations[0].amount!==preview.amount)throw new TypeError('Refund XDR does not match preview');

@@ -77,7 +77,7 @@ export class WalletPaymentHistory {
    const key=row.transaction_hash+':'+index;
    if(seen.has(key))throw new LedgerError('malformed','Duplicate operation');
    seen.add(key);
-   payments.push({transactionHash:row.transaction_hash,operationIndex:index,operationId:row.id,source:row.from,destination:row.to,amount,asset,ledger:row.ledger});
+   payments.push({transactionHash:row.transaction_hash,operationIndex:index,operationId:row.id,source:row.from,destination:row.to,amount,asset,ledger:row.ledger as number});
   }
   return {account,network:'testnet',payments,nextCursor:records.length===limit&&last!==null?last.toString():null};
  }

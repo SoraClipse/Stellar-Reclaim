@@ -1,4 +1,4 @@
-import {Networks,TransactionBuilder} from '@stellar/stellar-sdk';
+import {Networks,TransactionBuilder,Transaction} from '@stellar/stellar-sdk';
 import {parseStroops,formatStroops} from '../../core/src/index.ts';
 import type {RefundPreview} from './refund-transaction.ts';
 export interface ClassicFeePreview {
@@ -10,6 +10,7 @@ export function inspectClassicRefund(preview:RefundPreview,now=Math.floor(Date.n
  if(!Number.isSafeInteger(now)||now<=0||preview.networkPassphrase!==Networks.TESTNET)
   throw new TypeError('Invalid network or clock');
  const tx=TransactionBuilder.fromXDR(preview.xdr,Networks.TESTNET);
+ if(!(tx instanceof Transaction))throw new TypeError('Only classic transaction envelopes supported');
  if(tx.signatures.length||tx.operations.length!==1||tx.operations[0]?.type!=='payment'||
     tx.source!==preview.source||tx.operations[0].destination!==preview.destination||
     tx.operations[0].amount!==preview.amount)throw new TypeError('Unexpected transaction operations');
