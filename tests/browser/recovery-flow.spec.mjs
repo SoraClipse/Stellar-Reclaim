@@ -83,7 +83,9 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
    signMessage:async message=>({signedMessage:await window.mockSep53Sign(message),signerAddress:account})
   };
  },{account:address,networkPassphrase:passphrase});
+ const requestsSeen=[];
  await page.route('**/v2/**',async route=>{
+  requestsSeen.push(new URL(route.request().url()).pathname);
   const path=new URL(route.request().url()).pathname;
   const reply=body=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   if(path==='/v2/challenges')return reply({challenge,message:'stellar-reclaim.wallet-ownership.v1\n'+JSON.stringify(challenge)});
@@ -113,11 +115,11 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  });
  console.log('MOCK_STAGE',JSON.stringify({connected:mockStage.connected,network:mockStage.network,
   accessOk:!!mockStage.access?.address,addressOk:!!mockStage.address?.address,signed:mockStage.signed,
-  signError:mockStage.signError}));
+  signError:mockStage.signError,requestsSeen}));
 
  await expect(async()=>{
   const text=await page.locator('p[role="alert"]').innerText();
-  if(text)throw Error('Mock wallet failed: '+text);
+  if(text)throw Error('Mock wallet failed: '+text+'; requests='+requestsSeen.join(','));
   await expect(page.getByText(/Connected account:/)).toBeVisible();
  }).toPass({timeout:10000});
  await page.getByRole('button',{name:/Load my authenticated inbox/}).click();
