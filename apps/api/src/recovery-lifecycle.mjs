@@ -1,6 +1,7 @@
 /** Issue #60: deterministic, immutable terminal lifecycle commands.
  * Settlement finalization is fed only by an independently verified port.
  */
+import {VerifiedRefundStore} from './refund-store.mjs';
 const HASH=/^[0-9a-f]{64}$/;
 const FINAL=new Set(['cancelled','expired','declined','refunded']);
 const ALLOWED=new Set(['requested','viewed','accepted','refund_submitted','partially_refunded','cancelled','expired','declined','refunded']);
@@ -8,7 +9,7 @@ export class LifecycleError extends Error{constructor(code){super(code);this.nam
 const fail=code=>{throw new LifecycleError(code);};
 export class RecoveryLifecycleCommands{
  constructor(db,{now=()=>Math.floor(Date.now()/1000)}={}){
-  this.db=db;this.now=now;
+  this.db=db;this.now=now;this.credits=new VerifiedRefundStore(db);
   db.exec(`CREATE TABLE IF NOT EXISTS recovery_lifecycle (
    digest TEXT PRIMARY KEY REFERENCES recovery_requests(digest),
    status TEXT NOT NULL,version INTEGER NOT NULL CHECK(version>=0),
@@ -28,9 +29,11 @@ export class RecoveryLifecycleCommands{
    const r=this.request.get(digest);
    if(!r)fail('not_found');
    const decision=this.db.prepare('SELECT decision FROM recipient_decisions WHERE request_digest=?').get(digest);
-   const status=decision?.decision==='accept'?'accepted':decision?.decision==='decline'?'declined':'requested';
+   const verified=this.credits.progress(digest);
+   const status=verified.status==='refunded'?'refunded':verified.refundVerified?'partially_refunded':
+    decision?.decision==='accept'?'accepted':decision?.decision==='decline'?'declined':'requested';
    this.db.prepare('INSERT OR IGNORE INTO recovery_lifecycle(digest,status,version,updated_at,terminal_at) VALUES(?,?,0,?,?)')
-    .run(digest,status,this.now(),status==='declined'?this.now():null);
+    .run(digest,status,this.now(),FINAL.has(status)?this.now():null);
    const out=this.state.get(digest);
    this.db.exec('COMMIT');return {status:out.status,version:out.version};
   }catch(e){this.db.exec('ROLLBACK');throw e;}
@@ -53,21 +56,25 @@ export class RecoveryLifecycleCommands{
    if(current.version!==expectedVersion)fail('version_conflict');
    if(FINAL.has(current.status))fail('terminal');
    const signed=JSON.parse(request.canonical_json);
+   const verified=this.credits.progress(digest);
    let next;
    if(action==='cancel'){
     if(actor!==request.original_sender&&actor!==request.recipient)fail('unauthorized');
-    if(['refund_submitted','partially_refunded'].includes(current.status))fail('settlement_in_progress');
+    if(['refund_submitted','partially_refunded'].includes(current.status)||verified.refundVerified)fail('settlement_in_progress');
     if(at>=request.expires_at)fail('expired');
     next='cancelled';
    }else if(action==='expire'){
     if(actor!=='system')fail('unauthorized');
-    if(at<request.expires_at||!['requested','viewed'].includes(current.status))fail('not_expirable');
+    if(at<request.expires_at||!['requested','viewed'].includes(current.status)||verified.refundVerified)fail('not_expirable');
     next='expired';
    }else{
     if(actor!=='verified_settlement'||!settlement||settlement.verified!==true||!HASH.test(settlement.transactionHash)||
      !Number.isSafeInteger(settlement.operationIndex)||settlement.operationIndex<0||settlement.network!==signed.network)
      fail('unverified_settlement');
     if(!['accepted','refund_submitted','partially_refunded'].includes(current.status))fail('not_accepted');
+    if(verified.status!=='refunded'||!verified.refundedOperations.some(x=>
+      x.network===settlement.network&&x.transactionHash===settlement.transactionHash&&x.operationIndex===settlement.operationIndex))
+     fail('unverified_settlement');
     const operationKey=settlement.network+':'+settlement.transactionHash+':'+settlement.operationIndex;
     const existing=this.db.prepare('SELECT digest FROM recovery_lifecycle WHERE settlement_key=?').get(operationKey);
     if(existing)fail('duplicate_settlement');
