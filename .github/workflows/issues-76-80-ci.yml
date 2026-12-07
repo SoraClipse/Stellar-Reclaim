@@ -1,0 +1,33 @@
+name: Developer tooling issues 76-80 verification
+on:
+  push:
+    branches:
+      - 'feat/issues-76-80-*'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - name: Frozen install, lint, typecheck, full tests and build
+        run: bash scripts/verify.sh
+      - name: Measured auth and settlement V8 coverage
+        env:
+          COVERAGE_REPORT_FILE: coverage-baseline.json
+        run: node scripts/coverage-baseline.mjs
+      - name: Upload measured coverage baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: issues-76-80-coverage-baseline
+          path: coverage-baseline.json
+          if-no-files-found: error
+      - name: Dependency audit
+        run: corepack pnpm audit --audit-level high
