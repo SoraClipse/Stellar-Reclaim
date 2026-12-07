@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Stellar Reclaim Testnet developer guide: API v2, wallet SDK v1, offline verifier v1, webhooks v1.">
+<title>Stellar Reclaim | Developer Portal</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#15243c;background:#f5f7fb}
+*{box-sizing:border-box}body{margin:0}a{color:#2358a7}a:focus-visible{outline:3px solid #347ce8;outline-offset:3px}header{background:#102641;color:white;padding:2rem max(1rem,calc((100vw - 72rem)/2))}header h1{margin:0 0 .4rem;font-size:clamp(1.5rem,4vw,2.3rem)}header p{max-width:50rem;color:#d2e0f4}nav{display:flex;gap:.6rem 1.1rem;flex-wrap:wrap;margin-top:1.3rem}nav a{color:white;text-decoration:underline;text-underline-offset:4px}main{max-width:72rem;margin:auto;padding:1.5rem;display:grid;gap:1.2rem}section{background:white;border:1px solid #dce4f0;border-radius:.75rem;padding:clamp(1rem,3vw,2rem)}h2{margin-top:0}h3{margin-top:1.4rem}pre{overflow-x:auto;background:#13263e;color:#eff5ff;padding:1rem;border-radius:.55rem;line-height:1.5;font-size:.86rem}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}table{border-collapse:collapse;width:100%;max-width:50rem}th,td{text-align:left;border-bottom:1px solid #e1e6ee;padding:.65rem}caption{font-size:.9rem;color:#4b5563;text-align:left;margin:.3rem 0 .5rem}.note{border-left:4px solid #c08432;padding:.5rem 1rem;background:#fff8e8}footer{padding:2rem;text-align:center;color:#475569}
+</style>
+</head>
+<body>
+<header>
+<h1>Stellar Reclaim Developer Portal</h1>
+<p>Developer reference for the Testnet-first, non-custodial recovery workflow. These interfaces cannot reverse a Stellar payment or guarantee a refund.</p>
+<nav aria-label="Developer documentation sections">
+<a href="#quickstart">Quickstart</a><a href="#sdk-v1">Wallet SDK v1</a><a href="#api-v2">API v2</a><a href="#offline-v1">Offline CLI v1</a><a href="#webhooks-v1">Webhooks v1</a><a href="#security">Security</a>
+</nav>
+</header>
+<main>
+<section id="quickstart">
+<h2>Reproducible quickstart</h2>
+<p>Requires Node.js 22.16+ and Corepack/pnpm 9.15.9. Use the repository root.</p>
+<pre><code>corepack enable
+corepack pnpm install --frozen-lockfile
+node --experimental-strip-types examples/recovery-sdk/mock-demo.mjs
+node --experimental-strip-types --test apps/api/test/developer-sample-feature.test.mjs</code></pre>
+<p>The example uses a disposable in-memory key and a mocked HTTP transport. It makes no live network requests or transfers. The output explicitly reports <code>mocked: true</code> and <code>refundVerified: false</code>.</p>
+</section>
+<section id="sdk-v1">
+<h2>Wallet SDK v1</h2>
+<p>Import <code>createWalletSdk</code> and <code>sampleWalletAdapter</code> from <code>packages/wallet-sdk/src/index.ts</code>. Wallets must supply a verified G-account and an explicit SEP-53 signer callback.</p>
+<pre><code>import {createWalletSdk,sampleWalletAdapter}
+  from './packages/wallet-sdk/src/index.ts';
+const sdk=createWalletSdk({
+  origin:'http://127.0.0.1:8787',
+  network:'testnet',
+  wallet:sampleWalletAdapter(account,signMessage)
+});
+const requests=await sdk.inbox();
+// Present and independently verify the original payment before consent.
+const receipt=await sdk.decide(requests[0],'accept');</code></pre>
+<p>Protocol version <code>1</code>. Signing only proves wallet possession; consent does not send a payment. Do not put wallet secret seeds into application code, issue threads or logs.</p>
+</section>
+<section id="api-v2">
+<h2>API v2 — authenticated Testnet service</h2>
+<p>Development server binds to <code>127.0.0.1</code> and requires durable private SQLite. Auth uses SEP-53 signatures and short-lived hashed bearer tokens.</p>
+<table><caption>Supported HTTP routes</caption><thead><tr><th>Method</th><th>Path</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>POST</td><td><code>/v2/challenges</code></td><td>Request wallet ownership challenge</td></tr>
+<tr><td>POST</td><td><code>/v2/auth</code></td><td>Exchange signed challenge for bearer</td></tr>
+<tr><td>POST</td><td><code>/v2/logout</code></td><td>Revoke active bearer</td></tr>
+<tr><td>GET</td><td><code>/v2/inbox</code></td><td>Recipient-only request summaries</td></tr>
+<tr><td>POST</td><td><code>/v2/requests</code></td><td>Signed, ledger-verified recovery request</td></tr>
+<tr><td>POST</td><td><code>/v2/decisions</code></td><td>Recipient acceptance or decline</td></tr>
+<tr><td>POST</td><td><code>/v2/refunds</code></td><td>Verify existing refund transactions</td></tr>
+<tr><td>GET</td><td><code>/v2/receipts/:digest</code></td><td>Redacted refund status</td></tr>
+</tbody></table>
+<pre><code>export RECLAIM_ORIGIN=http://127.0.0.1:8787
+export RECLAIM_DB_PATH=./reclaim-testnet.sqlite
+corepack pnpm api</code></pre>
+<p>These commands are local development only; do not expose this service directly to the Internet. Consult <code>docs/operations/secure-api.md</code> before external deployment.</p>
+</section>
+<section id="offline-v1">
+<h2>Offline verification CLI v1</h2>
+<p>Verifier consumes a local JSON proof. It never contacts Horizon or certifies settlement. Signed receipt attestations are claims by signers, not ledger finality.</p>
+<pre><code>node --experimental-strip-types packages/cli/src/verify-tools.mjs \
+  verify-envelope --input ./proof.json --network testnet \
+  --domain https://reclaim.example --now 1800000100
+
+node --experimental-strip-types packages/cli/src/verify-tools.mjs \
+  verify-receipt --input ./redacted-receipt.json</code></pre>
+<p>Success exit code is 0; invalid arguments 2, signature 3, expiry 4, network/domain mismatch 5, unsupported signer 6, and invalid attestation 7. Receipt integrity uses an unkeyed SHA-256 hash and does not establish authenticity.</p>
+</section>
+<section id="webhooks-v1">
+<h2>Recovery webhooks v1 — isolated delivery adapter</h2>
+<p>Available in <code>apps/api/src/recovery-webhooks.mjs</code>. Authenticated service operators must enroll owners explicitly. Delivery is not a public endpoint until the integrator wires in authentication and deployment controls.</p>
+<pre><code>const hooks=new RecoveryWebhooks(storage.db);
+const {subscriptionId,signingSecret}=hooks.subscribe({
+  owner:authenticatedAccount,
+  origin:'https://hooks.yourdomain.org'
+});
+hooks.enqueue({subscriptionId,key:'event-42',kind:'recovery.requested',
+  payload:{requestDigest:'a'.repeat(64),network:'testnet',status:'requested'}});
+await hooks.deliverNext();</code></pre>
+<p>V1 webhook signature is HMAC-SHA256 over <code>v1.&lt;event-id&gt;.&lt;unix-time&gt;.&lt;body&gt;</code>; the key is shown only on initial registration. Consumers should validate timestamps and consume IDs atomically using <code>WebhookReplayGuard</code>. The server pins validated public DNS answers during HTTPS and rejects redirects. Retries are bounded to three attempts; failures are dead-lettered. Payloads are deliberately redacted.</p>
+</section>
+<section id="security">
+<h2>Security and limitations</h2>
+<p class="note">Testnet-first, non-custodial, no reversal guarantee. Neither mocked SDK responses, offline proofs nor successful webhook deliveries establish finality or completed reimbursement.</p>
+<p>Restrict database permissions, secure credentials, verify Stellar Testnet operations with independent trusted providers, and require real user wallet authorization. No key custodianship, automatic debiting, or live transaction execution is included in this portal.</p>
+<p>For tests, run <code>bash scripts/verify.sh</code> and <code>node scripts/coverage-baseline.mjs</code>. Independent security and live wallet integration reviews remain separate.</p>
+</section>
+</main>
+<footer>Stellar Reclaim — Developer reference (Testnet)</footer>
+</body>
+</html>
