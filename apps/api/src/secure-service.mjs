@@ -19,6 +19,8 @@ import {StellarLedgerClient, LedgerError} from '../../../packages/ledger/src/cli
 import {NotificationSubscriptions,NotificationError} from './notifications/subscriptions.ts';
 import {SessionLifecycle} from './session-lifecycle.mjs';
 import {StructuredAuditLog} from './structured-audit.mjs';
+import {AbusePolicy,AbusePolicyError} from './abuse-policy.mjs';
+import {PrivacyControls,PrivacyError} from './privacy-controls.mjs';
 
 const HEX64=/^[0-9a-f]{64}$/;
 const errors=(status,code)=>Object.assign(new Error(code),{status,code});
@@ -47,6 +49,8 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
  const notifications=new NotificationSubscriptions(db.db,origin,network);
  const sessions=new SessionLifecycle(db.db,{now});
  const audit=new StructuredAuditLog(db.db,{now});
+ const abuse=new AbusePolicy(db.db,{now});
+ const privacy=new PrivacyControls(db.db,{now});
 
  const receiptStmt=db.db.prepare(`SELECT r.digest,r.network,r.transaction_hash,r.operation_index,
    d.decision FROM recovery_requests r LEFT JOIN recipient_decisions d ON d.request_digest=r.digest
@@ -113,6 +117,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     if(signed.network!==network)throw errors(403,'wrong_network');
     if(signed.originalSender!==account)throw errors(403,'not_original_sender');
     limiter('request',account,12,3600000);
+    if(abuse.isBlocked(signed.recipient,account))throw errors(403,'recipient_blocked_sender');
     const lookup=await ledgerFactory(network).lookup(signed.transactionHash);
     // Until the path-payment debit/credit identity has independent verification,
     // only direct classic payments are eligible for recovery requests.
@@ -145,10 +150,32 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     limiter('notification-ack',account,30,60000);
     return response(200,notifications.acknowledge({account,id:body.id,receiptToken:body.receiptToken}));
    }
+   if(request.method==='POST'&&url.pathname==='/v2/abuse/reports'){
+    const actor=principal(request),body=await json(request);
+    limiter('abuse-report',actor,10,3600000);
+    return response(200,abuse.report({actor,digest:body.digest,reason:body.reason}));
+   }
+   if(request.method==='POST'&&url.pathname==='/v2/abuse/blocks'){
+    const actor=principal(request),body=await json(request);
+    limiter('recipient-block',actor,30,3600000);
+    return response(200,abuse.setBlocked({actor,sender:body.sender,blocked:body.blocked}));
+   }
+   if(request.method==='GET'&&url.pathname==='/v2/privacy'){
+    const actor=principal(request);return response(200,privacy.view({actor}));
+   }
+   if(request.method==='POST'&&url.pathname==='/v2/privacy/hide-history'){
+    const actor=principal(request),body=await json(request);
+    limiter('privacy',actor,20,3600000);
+    return response(200,privacy.hideHistory({actor,hidden:body.hidden}));
+   }
+   if(request.method==='POST'&&url.pathname==='/v2/privacy/erase'){
+    const actor=principal(request);limiter('privacy-erase',actor,5,3600000);
+    return response(200,privacy.erasePresentationData({actor}));
+   }
    if(request.method==='GET'&&url.pathname==='/v2/inbox'){
     const account=principal(request);
     limiter('inbox',account,30,60000);
-    const rows=listRequests.all(account,network);
+    const rows=privacy.view({actor:account}).hideHistory?[]:abuse.filterInbox(account,listRequests.all(account,network));
     const requests=rows.map(row=>{
       const r=JSON.parse(row.canonical_json);
       return {digest:row.digest,network:r.network,transactionHash:r.transactionHash,operationIndex:r.operationIndex,requestedAmount:r.requestedAmount,asset:r.asset,
@@ -217,6 +244,8 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
   } catch(e) {
    if(e?.status)return response(e.status,{error:e.code});
    if(e instanceof NotificationError)return response(e.code==='invalid_proof'?401:e.code==='not_subscribed'?403:409,{error:e.code});
+   if(e instanceof AbusePolicyError)return response(e.code==='not_found'?404:400,{error:e.code});
+   if(e instanceof PrivacyError)return response(400,{error:e.code});
    if(e instanceof RefundStoreError){
     return response(['duplicate_refund','overpayment','not_accepted'].includes(e.code)?409:e.code==='not_found'?404:400,{error:e.code});
    }

@@ -1,0 +1,24 @@
+name: Issues 71-75 pre-PR verification
+on:
+  push:
+    branches: ['feat/issues-71-75-mariam']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - name: Full lint typecheck tests and build
+        run: bash scripts/verify.sh
+      - name: Reproducible developer SDK package build
+        run: corepack pnpm --filter @stellar-reclaim/developer-sdk build
+      - name: Dependency audit
+        run: corepack pnpm audit --audit-level high
