@@ -186,3 +186,22 @@ test('two-source refund proof fails closed on disagreement, then verifies only a
    s.close();
  } finally{f.cleanup();}
 });
+
+test('logout invalidates only its authenticated bearer, blocks replay and survives service restart',async()=>{
+ const f=fixture();
+ try{
+  let s=f.start();
+  const first=await login(s,sender),second=await login(s,sender);
+  assert.equal((await call(s,'GET','/v2/inbox',null,first.token)).status,200);
+  assert.equal((await call(s,'POST','/v2/logout',null,first.token)).status,200);
+  assert.equal((await call(s,'GET','/v2/inbox',null,first.token)).status,401);
+  assert.equal((await call(s,'POST','/v2/logout',null,first.token)).status,401);
+  assert.equal((await call(s,'GET','/v2/inbox',null,second.token)).status,200);
+  s.close();s=f.start();
+  assert.equal((await call(s,'GET','/v2/inbox',null,first.token)).status,401);
+  assert.equal((await call(s,'GET','/v2/inbox',null,second.token)).status,200);
+  assert.equal((await call(s,'POST','/v2/logout',null,second.token)).status,200);
+  assert.equal((await call(s,'GET','/v2/inbox',null,second.token)).status,401);
+  s.close();
+ }finally{f.cleanup();}
+});
