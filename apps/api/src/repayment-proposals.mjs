@@ -73,6 +73,7 @@ export class RepaymentProposalService{
   if(!r)fail('not_found');
   const data=JSON.parse(r.canonical_json);
   if(data.network!==p.network||data.recipient!==actor||data.originalSender!==p.sender)fail('not_found');
+  if(!Number.isSafeInteger(data.expiresAt)||now>=data.expiresAt)fail('expired_request');
   if(p.installments.reduce((n,x)=>n+BigInt(x.amountStroops),0n)>amountFromDecimal(data.requestedAmount))fail('overpayment');
   let valid=false;try{valid=await this.verify(actor,signature,bytes);}catch{valid=false;}
   if(!valid)fail('invalid_signature');
@@ -92,6 +93,7 @@ export class RepaymentProposalService{
   const now=this.now(),row=this.get.get(ack.proposalId);
   if(!row||row.sender!==actor||row.request_digest!==ack.digest)fail('not_found');
   if(now>=row.expires_at||now>=ack.expiresAt||now<ack.issuedAt-30)fail('expired');
+  if(ack.expiresAt-ack.issuedAt>300)fail('invalid_acknowledgement');
   let bytes;try{bytes=acknowledgementSigningBytes(ack);}catch{fail('invalid_acknowledgement');}
   let valid=false;try{valid=await this.verify(actor,signature,bytes);}catch{valid=false;}
   if(!valid)fail('invalid_signature');
