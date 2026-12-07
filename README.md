@@ -15,7 +15,13 @@
 
 Stellar Reclaim gives senders and recipients a structured, verifiable way to coordinate voluntary returns of mistaken payments. It combines Stellar ledger evidence, wallet-signed requests, explicit recipient consent and independently matched refund operations without taking custody of funds.
 
-**Project maturity:** development-stage Testnet implementation. Public staging, real wallet-extension lifecycle evidence and independent security review remain release gates. Stellar Reclaim cannot reverse a finalized payment, freeze funds, compel repayment or execute transfers on behalf of users.
+**Project maturity:** development-stage Testnet implementation. Public Testnet staging is online on Railway; real wallet-extension lifecycle evidence and independent security review remain release gates. Stellar Reclaim cannot reverse a finalized payment, freeze funds, compel repayment or execute transfers on behalf of users.
+
+## Public Testnet staging
+
+[Open Stellar Reclaim on Railway](https://stellar-reclaim-app-testnet.up.railway.app/) · [Staging deployment guide](docs/railway-testnet-deployment.md)
+
+The public HTTPS workspace and protected same-origin Testnet API run in Railway with persistent SQLite storage. The service reached Railway's **online** state with its configured health check; GitHub CI and Browser E2E passed on the deployment branch. This **does not** demonstrate a successfully completed real-wallet Testnet recovery, independent security audit or mainnet release. No payments are executed automatically by Stellar Reclaim.
 
 ## The problem
 
@@ -47,10 +53,10 @@ These are intended ecosystem benefits, not claims of existing partnerships or ad
 | Backend | Versioned Testnet API, SQLite persistence, session and privacy controls |
 | Operations | Rate limits, audit logging, job leases, backup and monitoring components |
 | Developer tools | SDK, wallet components, offline verification CLI, examples and developer documentation |
-| Deployment | Container and reverse-proxy configuration, staging preflight and release dry-run |
+| Deployment | Public Railway Testnet staging with TLS-edge gateway, protected loopback API and persistent SQLite; full wallet lifecycle verification remains pending |
 | Quality | Unit, integration, conformance, load, adversarial and browser test suites |
 
-Implementation means code exists in the repository; it does not imply independent audit or live deployment. See [feature status](docs/feature-status.md) and [current architecture](docs/architecture-current.md) for evidence boundaries.
+Code-level implementation and hosted staging are distinct from a verified signed wallet recovery lifecycle or independent audit. See [feature status](docs/feature-status.md) and [current architecture](docs/architecture-current.md) for evidence boundaries.
 
 ## How recovery works
 

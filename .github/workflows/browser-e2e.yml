@@ -2,7 +2,7 @@ name: Browser Playwright E2E
 on:
   pull_request:
   push:
-    branches: [main, 'feat/issues-81-84-mariam', 'fix/appeal-readiness-browser-readme', 'fix/browser-wallet-fetch-binding']
+    branches: [main, 'feat/issues-81-84-mariam', 'fix/appeal-readiness-browser-readme', 'fix/browser-wallet-fetch-binding', 'deploy/railway-testnet-gateway']
   workflow_dispatch:
 permissions:
   contents: read
