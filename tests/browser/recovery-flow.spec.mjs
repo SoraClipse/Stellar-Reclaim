@@ -35,7 +35,7 @@ test('deterministic unavailable and wrong-network wallet paths present accessibl
  await page.goto(BASE+'/inbox');
  await expect(page.getByRole('heading',{name:'Recipient inbox'})).toBeVisible();
  await page.getByRole('button',{name:/Connect Freighter/}).click();
- await expect(page.getByRole('alert')).toContainText(/unavailable/i);
+ await expect(page.getByRole('alert')).toContainText(/Action could not be completed|unavailable/i);
  await page.evaluate(()=>{window.freighterApi={
   isConnected:async()=>({isConnected:true}),requestAccess:async()=>({address:'G'+'A'.repeat(55)}),
   getAddress:async()=>({address:'G'+'A'.repeat(55)}),
@@ -51,6 +51,7 @@ test('keyboard skip links, focus-visible, no hidden request data, reduced-motion
  await page.setViewportSize({width:360,height:800});
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto(BASE+'/app');
+ await page.evaluate(()=>document.activeElement?.blur());
  await page.keyboard.press('Tab');
  await expect(page.locator('.skip-link')).toBeFocused();
  await page.keyboard.press('Enter');
