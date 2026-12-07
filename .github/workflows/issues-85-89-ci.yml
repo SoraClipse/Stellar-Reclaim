@@ -1,0 +1,42 @@
+name: Issues 85-89 deployment and release quality
+on:
+  push:
+    branches:
+      - 'feat/issues-85-89-*'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - name: Frozen install, lint, typecheck, all tests, build
+        run: bash scripts/verify.sh
+      - name: Docker packaging static contract
+        run: node --experimental-strip-types -e "import('./scripts/deployment-preflight.mjs').then(m=>console.log(JSON.stringify(m.packagingContract())))"
+      - name: Release and operational targeted tests
+        run: node --experimental-strip-types --test apps/api/test/issues-85-89.test.mjs
+      - name: Dependency audit
+        run: corepack pnpm audit --audit-level high
+      - name: Docker Compose syntax and API image build
+        run: |
+          docker compose -f deploy/compose.yaml config --quiet
+          docker build --file deploy/Dockerfile.api --tag reclaim-testnet-api:ci .
+        env:
+          RECLAIM_ORIGIN: https://staging.reclaim.example.org
+          RECLAIM_PROXY_SHARED_SECRET: CI_STATIC_PLACEHOLDER_NOT_A_REAL_SECRET_123456
+          RECLAIM_DATA_DIR: /tmp/reclaim-ci-private
+      - name: Guardrails
+        run: |
+          node --experimental-strip-types scripts/release-dry-run.mjs && exit 1 || test "$?" -eq 1
+        env:
+          RECLAIM_RELEASE_TAG: v0.1.1-rc.1
+          RECLAIM_RELEASE_BASE_SHA: ebad59a2e69c92d0e60003c40f89b3c20c61a2dc
+          RELEASE_VERIFIED: no
