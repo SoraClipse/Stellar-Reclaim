@@ -70,7 +70,7 @@ export async function inspectTestnetPayment(hash:string,index:number,transport:t
 export function requestMessage(origin:string,accountId:string,payment:DirectPayment,requested:string,now:number,nonce:string){
   if(!HEX.test(nonce)||!Number.isSafeInteger(now)||now<=0)throw Error('Invalid request context');
   const url=new URL(origin);
-  if(url.origin!==origin||(url.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(url.hostname)))
+  if(url.origin!==origin||(!['http:','https:'].includes(url.protocol)||(url.protocol==='http:'&&!['localhost','127.0.0.1'].includes(url.hostname))))
     throw Error('Secure recovery request origin required');
   if(accountId!==payment.source)throw Error('Only the sender may request a return');
   const requestedAmount=exactAmount(requested);
@@ -99,7 +99,7 @@ export class ReclaimApi {
   constructor(origin:string,wallet:BrowserSigningWallet,transport:typeof fetch=fetch){
     this.origin=origin;this.wallet=wallet;
     const url=new URL(origin);
-    if(url.origin!==origin||(url.protocol!=='https:'&&!['127.0.0.1','localhost'].includes(url.hostname)))
+    if(url.origin!==origin||(!['http:','https:'].includes(url.protocol)||(url.protocol==='http:'&&!['127.0.0.1','localhost'].includes(url.hostname))))
       throw Error('Secure API origin required');
     this.transport=transport;
   }
