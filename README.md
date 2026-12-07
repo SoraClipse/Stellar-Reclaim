@@ -21,7 +21,25 @@ Stellar Reclaim gives senders and recipients a structured, verifiable way to coo
 
 [Open Stellar Reclaim on Railway](https://stellar-reclaim-app-testnet.up.railway.app/) · [Staging deployment guide](docs/railway-testnet-deployment.md)
 
-The public HTTPS workspace and protected same-origin Testnet API run in Railway with persistent SQLite storage. The service reached Railway's **online** state with its configured health check; GitHub CI and Browser E2E passed on the deployment branch. This **does not** demonstrate a successfully completed real-wallet Testnet recovery, independent security audit or mainnet release. No payments are executed automatically by Stellar Reclaim.
+The public HTTPS workspace and protected same-origin Testnet API run in Railway with persistent SQLite storage. The service reached Railway's **online** state with its configured health check; GitHub CI, Browser E2E, dedicated security scanning and the read-only real Testnet scenario passed on the merged deployment commit. This **does not** demonstrate a successfully completed real-wallet Testnet recovery, independent security audit or mainnet release. No payments are executed automatically by Stellar Reclaim.
+
+## Reviewer quick start
+
+1. Open the [live application](https://stellar-reclaim-app-testnet.up.railway.app/) and enter the workspace.
+2. Explore the recovery request, recipient inbox and refund verification screens. A supported Testnet wallet is required for authenticated operations.
+3. Review the [architecture](#architecture), [capabilities](#capabilities-and-evidence) and [reproducible verification commands](#testing-and-reproducible-evidence).
+4. For a complete manual exercise, use two independently controlled Testnet accounts and the [wallet walkthrough](docs/freighter-v2-workspace.md). A finalized original payment and separate voluntary return are required.
+
+### Review evidence
+
+The deployment PR [#122](https://github.com/SoraClipse/Stellar-Reclaim/pull/122) was merged into main. The following checks passed on the merged deployment commit `0677b29b9676155b9b6d3288b80a1e4ce23ab46b`:
+
+- [CI](https://github.com/SoraClipse/Stellar-Reclaim/actions/runs/47846322555) — passed.
+- [Read-only real Testnet scenario](https://github.com/SoraClipse/Stellar-Reclaim/actions/runs/47846322483) — passed.
+- [Dedicated security scanning](https://github.com/SoraClipse/Stellar-Reclaim/actions/runs/47846322428) — passed.
+- [Browser Playwright E2E](https://github.com/SoraClipse/Stellar-Reclaim/actions/runs/47846322571) — passed.
+
+The repository also includes [recorded public Testnet evidence](docs/verification/evidence-2026-11-04.md) for a 10 XLM payment and 4 + 6 XLM returns. These demonstrate ledger matching independently of the browser wallet exercise. The deployed application, automated signed-flow tests and historical ledger evidence are separate verification results. A fresh manual recovery and refund on the hosted application has not yet been verified; external explorer/Horizon access was unsuccessful during the latest manual attempt. This is not a confirmed network-wide outage.
 
 ## The problem
 
@@ -150,7 +168,7 @@ Read the [security policy](SECURITY.md), [threat model](docs/threat-model.md) an
 
 ## Roadmap and open-source participation
 
-The next milestones are a fully evidenced two-wallet Testnet lifecycle, public HTTPS staging, independent provider verification, operational restore/monitoring drills, accessibility and wallet interoperability validation, and a documented Testnet release. Mainnet use is outside the current release scope.
+Public HTTPS staging is deployed. The next milestones are a fully evidenced two-wallet Testnet lifecycle, independent provider verification, operational restore/monitoring drills, accessibility and wallet interoperability validation, and a documented Testnet release. Mainnet use is outside the current release scope.
 
 Contributors can help improve wallet interoperability, accessibility, ledger verification, protocol conformance, SDK integration, documentation and operational reliability. Start with the [contribution guide](CONTRIBUTING.md), [developer contribution guide](docs/contributor-guide-v2.md) and [issues](https://github.com/SoraClipse/Stellar-Reclaim/issues). Propose scoped, reproducible improvements with tests and clear evidence.
 
