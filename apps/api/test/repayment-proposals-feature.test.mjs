@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {generateKeyPairSync,createHash,sign} from 'node:crypto';
 import {RecoveryStorage} from '../src/storage.mjs';
 import {RepaymentProposalService,proposalSigningBytes,acknowledgementSigningBytes} from '../src/repayment-proposals.mjs';
 const H=n=>n.toString(16).padStart(64,'0');
@@ -50,4 +51,37 @@ test('proposal expiry, wrong domain, forgery and overpayment are rejected',async
   await assert.rejects(f.service.acknowledge({actor:A,ack,signature:Buffer.from(acknowledgementSigningBytes(ack)).toString('hex')}),/expired/);
   assert.equal(f.service.status({actor:A,proposalId:result.proposalId}).status,'expired');
  }finally{f.close();}
+});
+
+function createSigner(){
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+ const body=Buffer.concat([Buffer.from([48]),publicKey.export({format:'der',type:'spki'}).subarray(-32)]);
+ let crc=0;
+ for(const byte of body){crc^=byte<<8;for(let k=0;k<8;k++)crc=(crc&32768)?((crc<<1)^4129)&65535:(crc<<1)&65535;}
+ const bytes=Buffer.concat([body,Buffer.from([crc&255,crc>>8])]);
+ let bits=0,value=0,address='';const abc='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+ for(const byte of bytes){value=(value<<8)|byte;bits+=8;while(bits>=5){bits-=5;address+=abc[(value>>>bits)&31];}}
+ if(bits)address+=abc[(value<<(5-bits))&31];
+ return {address,privateKey};
+}
+function signSep53(message,privateKey){
+ const digest=createHash('sha256').update(Buffer.concat([Buffer.from('Stellar Signed Message:\\n'),Buffer.from(message)])).digest();
+ return sign(null,digest,privateKey).toString('base64');
+}
+test('real SEP-53 Ed25519 signatures authorize proposal and acknowledgement',async()=>{
+ const sender=createSigner(),recipient=createSigner();
+ const dir=mkdtempSync(join(tmpdir(),'repayment-crypto-')),store=new RecoveryStorage(join(dir,'db.sqlite'));
+ try{
+  const ref=H(1555),request={network:'testnet',transactionHash:H(400),operationIndex:0,originalSender:sender.address,recipient:recipient.address,
+   requestedAmount:'10',expiresAt:5000};
+  store.db.prepare('INSERT INTO recovery_requests(digest,network,transaction_hash,operation_index,original_sender,recipient,nonce,canonical_json,signature,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+   .run(ref,'testnet',H(400),0,sender.address,recipient.address,H(999),JSON.stringify(request),'signature',5000);
+  const s=new RepaymentProposalService(store.db,{origin,now:()=>1000});
+  const p={...proposal(),digest:ref,sender:sender.address,recipient:recipient.address,nonce:H(1556)};
+  await assert.rejects(s.propose({actor:recipient.address,proposal:p,signature:signSep53(proposalSigningBytes(p),sender.privateKey)}),/invalid_signature/);
+  const proposed=await s.propose({actor:recipient.address,proposal:p,signature:signSep53(proposalSigningBytes(p),recipient.privateKey)});
+  const ack={domain:origin,network:'testnet',digest:ref,proposalId:proposed.proposalId,sender:sender.address,
+   nonce:H(1557),issuedAt:1000,expiresAt:1100};
+  assert.equal((await s.acknowledge({actor:sender.address,ack,signature:signSep53(acknowledgementSigningBytes(ack),sender.privateKey)})).status,'acknowledged');
+ }finally{store.close();rmSync(dir,{recursive:true,force:true});}
 });
