@@ -14,6 +14,8 @@ const fail=code=>{throw new WebhookError(code);};
 const sha=s=>createHash('sha256').update(s).digest('hex');
 export class WebhookError extends Error{constructor(code){super(code);this.code=code;this.name='WebhookError';}}
 export function validateWebhookUrl(value){
+ if(typeof value!=='string'||value.length>300||!/^https:\/\/[^/?#]+/.test(value)||
+  /^https:\/\/[^/?#]*:/.test(value))fail('invalid_url');
  let url;try{url=new URL(value);}catch{fail('invalid_url');}
  if(url.protocol!=='https:'||url.username||url.password||url.port||url.search||url.hash||url.pathname!=='/'||
   !HOST.test(url.hostname)||url.hostname==='localhost'||url.hostname.endsWith('.localhost')||
