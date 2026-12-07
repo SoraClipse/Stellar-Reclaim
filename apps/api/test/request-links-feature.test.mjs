@@ -21,6 +21,7 @@ test('opaque links are scoped to authenticated wallet and reveal no data to stra
  const f=fixture();try{
   assert.throws(()=>f.service.create({actor:'stranger',digest:f.digest,viewer:B,expiresAt:150}),/not_found/);
   assert.throws(()=>f.service.create({actor:A,digest:f.digest,viewer:'outsider',expiresAt:150}),/not_found/);
+  assert.throws(()=>f.service.create({actor:A,digest:f.digest,viewer:B,expiresAt:1001}),/invalid_link_expiry/);
   const link=f.service.create({actor:A,digest:f.digest,viewer:B,expiresAt:150});
   assert.match(link.token,/^[0-9a-f]{64}$/);
   assert.equal(link.url.includes(f.digest),false);
@@ -40,6 +41,8 @@ test('expiry, revocation and guessed tokens are indistinguishable and non-enumer
   assert.throws(()=>f.service.resolve({actor:B,token:link.token}),/not_found/);
   assert.throws(()=>f.service.resolve({actor:B,token:H(998)}),/not_found/);
   assert.throws(()=>f.service.resolve({actor:B,token:'x'}),/not_found/);
+  f.setNow(1000);
+  assert.throws(()=>f.service.create({actor:A,digest:f.digest,viewer:B,expiresAt:1010}),/invalid_link_expiry/);
   assert.equal(f.service.revoke({actor:A,token:link.token}).revoked,true);
   assert.equal(f.service.revoke({actor:A,token:link.token}).revoked,false);
  }finally{f.close();}
