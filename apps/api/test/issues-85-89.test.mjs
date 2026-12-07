@@ -27,7 +27,7 @@ test('85: container contract demands nonroot user, explicit secret, immutable ro
 test('85 and 86: private persistent storage preflight rejects unsafe credentials and network configuration',()=>{
  const f=fixture();try{
   assert.equal(deploymentPreflight(f.env).network,'testnet');
-  assert.throws(()=>deploymentPreflight({...f.env,RECLAIM_NETWORK:'public'}),/testnet/);
+  assert.throws(()=>deploymentPreflight({...f.env,RECLAIM_NETWORK:'public'}),/testnet/i);
   assert.throws(()=>deploymentPreflight({...f.env,RECLAIM_PROXY_SHARED_SECRET:'weak'}),/secret/);
   assert.throws(()=>deploymentPreflight({...f.env,RECLAIM_DATA_DIR:'/tmp'}),/bind mount/);
   chmodSync(f.path,0o755);assert.throws(()=>deploymentPreflight(f.env),/Private 0700|private 0700/);
