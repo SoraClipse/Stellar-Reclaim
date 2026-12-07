@@ -1,4 +1,5 @@
 import {defineConfig,devices} from '@playwright/test';
+import {fileURLToPath} from 'node:url';
 
 export default defineConfig({
  testDir:'.',
@@ -11,7 +12,7 @@ export default defineConfig({
  use:{...devices['Desktop Chrome'],baseURL:'http://127.0.0.1:4173',
   trace:'retain-on-failure',screenshot:'only-on-failure',video:'off'},
  webServer:{
-  cwd:'../..',
+  cwd:fileURLToPath(new URL('../../',import.meta.url)),
   command:'node apps/web/scripts/serve.mjs',
   url:'http://127.0.0.1:4173/',
   reuseExistingServer:!process.env.CI,
