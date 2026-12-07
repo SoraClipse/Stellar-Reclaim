@@ -14,7 +14,7 @@ import {decisionSigningBytes} from '../../apps/api/src/secure-service.mjs';
 
 function account(publicKey) {
  const data=Buffer.concat([Buffer.from([48]),publicKey.export({format:'der',type:'spki'}).subarray(-32)]);
- let crc=0;for(const b of data){crc^=b<<8;for(let i=0;i<8;i++)crc=(crc&32768)?((crc<<1)^4129)&65535:(crc<<1)&65535);}
+ let crc=0;for(const b of data){crc^=b<<8;for(let i=0;i<8;i++)crc=(crc&32768)?(((crc<<1)^4129)&65535):((crc<<1)&65535);}
  let bits=0,value=0,out='';const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
  for(const b of [...data,crc&255,crc>>8]){value=(value<<8)|b;bits+=8;while(bits>=5){bits-=5;out+=alphabet[(value>>>bits)&31];}}
  if(bits)out+=alphabet[(value<<(5-bits))&31];return out;
