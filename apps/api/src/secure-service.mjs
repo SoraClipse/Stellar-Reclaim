@@ -2,7 +2,7 @@
  * Testnet-first, non-custodial API. This is deliberately not a mainnet-ready
  * service: it will not send payments or accept unverified "refund" claims.
  */
-import {createHash, randomBytes} from 'node:crypto';
+import {randomBytes} from 'node:crypto';
 import {RecoveryStorage} from './storage.mjs';
 import {throttle} from './middleware/abuse.ts';
 import {assertDomain, issueWalletChallenge, validateChallenge, challengeSigningBytes} from '../../../packages/auth/src/challenge.ts';
@@ -17,13 +17,13 @@ import {ReconciliationEvidence} from './reconciliation-evidence.mjs';
 import {corroboratePayment,ProviderDisagreement} from './provider-agreement.mjs';
 import {StellarLedgerClient, LedgerError} from '../../../packages/ledger/src/client.ts';
 import {NotificationSubscriptions,NotificationError} from './notifications/subscriptions.ts';
+import {SessionLifecycle} from './session-lifecycle.mjs';
 
 const HEX64=/^[0-9a-f]{64}$/;
 const errors=(status,code)=>Object.assign(new Error(code),{status,code});
 const response=(status,body)=>new Response(JSON.stringify(body),{
  status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}
 });
-const sha256=s=>createHash('sha256').update(s).digest('hex');
 function onlyObject(x){if(!x||typeof x!=='object'||Array.isArray(x))throw errors(400,'invalid_request');return x;}
 async function json(request){
  if(Number(request.headers.get('content-length'))>8192)throw errors(413,'request_too_large');
@@ -44,12 +44,8 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
  const verifiedRefunds=new VerifiedRefundStore(db.db);
  const refundEvidence=new ReconciliationEvidence(db.db);
  const notifications=new NotificationSubscriptions(db.db,origin,network);
- db.db.exec(`CREATE TABLE IF NOT EXISTS api_sessions(
-   token_hash TEXT PRIMARY KEY CHECK(length(token_hash)=64),
-   account TEXT NOT NULL, network TEXT NOT NULL CHECK(network IN ('testnet','public')),
-   origin TEXT NOT NULL, expires_at INTEGER NOT NULL
- );CREATE INDEX IF NOT EXISTS api_sessions_expiry ON api_sessions(expires_at);`);
- const sessionStmt=db.db.prepare('SELECT account,network,origin FROM api_sessions WHERE token_hash=? AND expires_at>?');
+ const sessions=new SessionLifecycle(db.db,{now});
+
  const receiptStmt=db.db.prepare(`SELECT r.digest,r.network,r.transaction_hash,r.operation_index,
    d.decision FROM recovery_requests r LEFT JOIN recipient_decisions d ON d.request_digest=r.digest
    WHERE r.digest=?`);
@@ -64,7 +60,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
  const principal=request=>{
   const match=/^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization')??'');
   if(!match)throw errors(401,'authentication_required');
-  const row=sessionStmt.get(sha256(match[1]),now());
+  const row=sessions.authenticate(match[1],network,origin);
   if(!row||row.network!==network||row.origin!==origin)throw errors(401,'authentication_expired');
   limiter('session',row.account,90,60000);
   return row.account;
@@ -97,9 +93,15 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     }catch{throw errors(401,'invalid_signature_or_replay');}
     if(!valid)throw errors(401,'invalid_signature_or_replay');
     const token=randomBytes(32).toString('hex');
-    db.db.prepare('INSERT INTO api_sessions(token_hash,account,network,origin,expires_at) VALUES(?,?,?,?,?)')
-     .run(sha256(token),challenge.account,network,origin,now()+900);
+    sessions.issue({token,account:challenge.account,network,origin,ttlSeconds:900});
     return response(200,{token,tokenType:'Bearer',expiresIn:900,network});
+   }
+   if(request.method==='POST'&&url.pathname==='/v2/logout'){
+    const account=principal(request);
+    limiter('logout',account,10,60000);
+    const token=/^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization')??'')?.[1];
+    sessions.revoke({token,account,network,origin});
+    return response(200,{revoked:true});
    }
    if(request.method==='POST'&&url.pathname==='/v2/requests'){
     const account=principal(request),body=await json(request);
