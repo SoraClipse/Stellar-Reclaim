@@ -1,4 +1,6 @@
 import {test,expect} from '@playwright/test';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {StrKey} from '@stellar/stellar-sdk';
 
 const BASE='http://127.0.0.1:4173';
 const challenge='Stellar Reclaim wallet authentication';
@@ -65,4 +67,45 @@ test('network and wallet signing failures do not claim a completed refund',async
  await expect(page.getByRole('alert')).toBeVisible();
  await expect(page.getByText(/Only a separately finalized/)).toHaveCount(0);
  await expect(page.getByRole('button',{name:/Submit finalized refund evidence/})).toHaveCount(0);
+});
+
+test('throwaway SEP-53 mock wallet authenticates and loads only its private inbox',async({page})=>{
+ const pair=generateKeyPairSync('ed25519');
+ const address=StrKey.encodeEd25519PublicKey(pair.publicKey.export({format:'der',type:'spki'}).subarray(-32));
+ const now=Math.floor(Date.now()/1000),passphrase='Test SDF Network ; September 2015';
+ const challenge={version:1,domain:BASE,network:'testnet',networkPassphrase:passphrase,account:address,
+  nonce:'4'.repeat(64),issuedAt:now,expiresAt:now+180};
+ let authorized=0,inboxCalls=0;
+ await page.exposeFunction('mockSep53Sign',async message=>{
+  const digest=createHash('sha256').update('Stellar Signed Message:\n').update(message).digest();
+  return sign(null,digest,pair.privateKey).toString('base64');
+ });
+ await page.addInitScript(({account,networkPassphrase})=>{
+  window.freighterApi={
+   isConnected:async()=>({isConnected:true}),
+   requestAccess:async()=>({address:account}),
+   getAddress:async()=>({address:account}),
+   getNetwork:async()=>({network:'TESTNET',networkPassphrase}),
+   signMessage:async message=>({signedMessage:await window.mockSep53Sign(message),signerAddress:account})
+  };
+ },{account:address,networkPassphrase:passphrase});
+ await page.route('**/v2/**',async route=>{
+  const path=new URL(route.request().url()).pathname;
+  const reply=body=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+  if(path==='/v2/challenges')return reply({challenge,message:'stellar-reclaim.wallet-ownership.v1\n'+JSON.stringify(challenge)});
+  if(path==='/v2/auth'){authorized++;return reply({token:'9'.repeat(64),tokenType:'Bearer',expiresIn:600,network:'testnet'});}
+  if(path==='/v2/inbox'){inboxCalls++;return reply({requests:[]});}
+  throw Error('Unexpected request in mock browser harness: '+path);
+ });
+ await page.goto(BASE+'/inbox');
+ await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
+ expect(authorized).toBe(0);expect(inboxCalls).toBe(0);
+ await page.getByRole('button',{name:/Connect Freighter/}).click();
+ await expect(page.getByText(/Connected account:/)).toBeVisible();
+ await page.getByRole('button',{name:/Load my authenticated inbox/}).click();
+ await expect(page.getByText(/No requests loaded/)).toBeVisible();
+ expect(authorized).toBe(1);expect(inboxCalls).toBe(1);
+ await expect(page.getByRole('button',{name:/Accept request/})).toHaveCount(0);
+ await page.getByRole('button',{name:/Disconnect and clear private data/}).click();
+ await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
 });
