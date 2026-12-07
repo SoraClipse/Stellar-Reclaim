@@ -96,6 +96,13 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  await page.goto(BASE+'/inbox');
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
  await page.evaluate(()=>{window.freighterApi=window.__reclaimTestWallet;});
+ // Preserve the legacy wallet adapter global after app boot; then ensure its
+ // exact port can be used independently in Chromium.
+ const initialMock=await page.evaluate(async()=>{
+  const api=window.freighterApi;return {isConnected:await api.isConnected(),address:await api.getAddress()};
+ });
+ console.log('INITIAL_MOCK_READY',!!initialMock.address?.address);
+
  expect(authorized).toBe(0);expect(inboxCalls).toBe(0);
  await page.getByRole('button',{name:/Connect Freighter/}).click();
  const diag=await page.evaluate(()=>({wallet:typeof window.freighterApi,sign:typeof window.mockSep53Sign,crypto:!!crypto?.subtle}));
