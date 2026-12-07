@@ -96,67 +96,9 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  await page.goto(BASE+'/inbox');
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
  await page.evaluate(()=>{window.freighterApi=window.__reclaimTestWallet;});
- // Confirm the browser SDK's wallet adapter can be accessed with no API call.
- const checkError=await page.evaluate(async()=>{
-  const wallet=window.freighterApi;
-  const key=(await wallet.getAddress()).address;
-  const prefix='Stellar Signed Message:\\n';
-  return {connected:await wallet.isConnected(),network:await wallet.getNetwork(),keyLength:key.length,prefixLength:prefix.length};
- });
- console.log('PRECONNECT_WALLET',JSON.stringify(checkError));
- // Preserve the legacy wallet adapter global after app boot; then ensure its
- // exact port can be used independently in Chromium.
- const initialMock=await page.evaluate(async()=>{
-  const api=window.freighterApi;return {isConnected:await api.isConnected(),address:await api.getAddress()};
- });
- console.log('INITIAL_MOCK_READY',!!initialMock.address?.address);
-
  expect(authorized).toBe(0);expect(inboxCalls).toBe(0);
  await page.getByRole('button',{name:/Connect Freighter/}).click();
- const diag=await page.evaluate(()=>({wallet:typeof window.freighterApi,sign:typeof window.mockSep53Sign,crypto:!!crypto?.subtle}));
- console.log('MOCK_DIAGNOSTICS',JSON.stringify({diag,authorized,inboxCalls}));
- const scriptErrors=await page.evaluate(()=>({walletMethods:Object.keys(window.freighterApi??{}),url:window.location.origin}));
- console.log('MOCK_CONTEXT',JSON.stringify(scriptErrors));
- console.log('MOCK_REQUESTS',JSON.stringify({authorized,inboxCalls}));
- const capture=await page.evaluate(async()=>{
-  const api=window.freighterApi;
-  const bytes=new TextEncoder().encode('probe');
-  const signature=(await api.signMessage('probe')).signedMessage;
-  const pkey=await api.getAddress();
-  const raw=(()=>{const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let buf=0,n=0,out=[];for(const x of pkey.address){buf=(buf<<5)|alphabet.indexOf(x);n+=5;if(n>=8){n-=8;out.push((buf>>>n)&255)}}return out.slice(1,33)})();
-  const key=await crypto.subtle.importKey('raw',new Uint8Array(raw),{name:'Ed25519'},false,['verify']);
-  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Stellar Signed Message:\nprobe'));
-  const sig=Uint8Array.from(atob(signature),x=>x.charCodeAt(0));
-  return crypto.subtle.verify('Ed25519',key,sig,hash);
- });
- console.log('MOCK_SIGNATURE_VERIFIED',capture);
- const mockStage=await page.evaluate(async()=>{
-  const a=window.freighterApi;
-  let result={};
-  try {result.connected=await a.isConnected();}catch(e){result.connectedError=String(e);}
-  try {result.network=await a.getNetwork();}catch(e){result.networkError=String(e);}
-  try {result.access=await a.requestAccess();}catch(e){result.accessError=String(e);}
-  try {result.address=await a.getAddress();}catch(e){result.addressError=String(e);}
-  try {const sig=await a.signMessage('probe');result.signed=typeof sig?.signedMessage==='string';}catch(e){result.signError=String(e);}
-  return result;
- });
- console.log('MOCK_STAGE',JSON.stringify({connected:mockStage.connected,network:mockStage.network,
-  accessOk:!!mockStage.access?.address,addressOk:!!mockStage.address?.address,signed:mockStage.signed,
-  signError:mockStage.signError,requestsSeen}));
-
- const verifyMock=await page.evaluate(async()=>{
-  const api=window.freighterApi;
-  const pubkey=(await api.getAddress()).address;
-  const keyBytes=new Uint8Array();
-  const all=await api.signMessage('probe');
-  return {sigLength:all.signedMessage?.length??0,claimMatches:all.signerAddress===pubkey};
- });
- console.log('MOCK_SIGN_RESULT',JSON.stringify(verifyMock));
- await expect(async()=>{
-  const text=await page.locator('p[role="alert"]').innerText();
-  if(text)throw Error('Mock wallet failed: '+text+'; requests='+requestsSeen.join(','));
-  await expect(page.getByText(/Connected account:/)).toBeVisible();
- }).toPass({timeout:10000});
+ await expect(page.getByText(/Connected account:/)).toBeVisible({timeout:10000});
  await page.getByRole('button',{name:/Load my authenticated inbox/}).click();
  await expect(page.getByText(/No requests loaded/)).toBeVisible();
  expect(authorized).toBe(1);expect(inboxCalls).toBe(1);
