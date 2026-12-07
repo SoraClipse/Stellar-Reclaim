@@ -1,0 +1,32 @@
+# Issue #87: example Prometheus rules for PRIVATE operator-scraped, redacted metrics.
+groups:
+  - name: stellar-reclaim-testnet
+    rules:
+      - alert: ReclaimTestnetNotReady
+        expr: reclaim_monitor_ready == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Testnet staging health degraded; use private incident runbook"
+      - alert: ReclaimProviderUnhealthy
+        expr: reclaim_component_up{component="provider"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Testnet Horizon provider unavailable or wrong network"
+      - alert: ReclaimStorageUnhealthy
+        expr: reclaim_component_up{component="database"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Recovery database integrity or availability failure"
+      - alert: ReclaimWorkerUnhealthy
+        expr: reclaim_component_up{component="worker"} == 0
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Reconciliation worker lease backlog or worker missing"
