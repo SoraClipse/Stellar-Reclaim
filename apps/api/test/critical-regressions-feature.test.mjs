@@ -47,7 +47,7 @@ test('critical settlement protection: consent gates, amount cap, durable unique 
   db.prepare('INSERT INTO recipient_decisions(request_digest,recipient,decision,signature,signed_at) VALUES(?,?,?,?,?)')
     .run('c'.repeat(64),'recipient','accept','sig',100);
   assert.equal(refunds.apply(first).refundedStroops,'30000000');
-  assert.throws(()=>refunds.apply(first),{code:'duplicate_refund'});
+  assert.throws(()=>refunds.apply(make('a'.repeat(64),'e'.repeat(64),'20000000')),{code:'duplicate_refund'});
   assert.throws(()=>refunds.apply(make('a'.repeat(64),'f'.repeat(64),'30000000')),{code:'overpayment'});
   assert.throws(()=>refunds.apply(make('c'.repeat(64),'e'.repeat(64),'30000000')),{code:'duplicate_refund'},
     'same finalized operation cannot be credited to a different request');
