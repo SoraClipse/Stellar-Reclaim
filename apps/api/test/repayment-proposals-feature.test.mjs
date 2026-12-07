@@ -65,7 +65,7 @@ function createSigner(){
  return {address,privateKey};
 }
 function signSep53(message,privateKey){
- const digest=createHash('sha256').update(Buffer.concat([Buffer.from('Stellar Signed Message:\\n'),Buffer.from(message)])).digest();
+ const digest=createHash('sha256').update(Buffer.concat([Buffer.from('Stellar Signed Message:\n'),Buffer.from(message)])).digest();
  return sign(null,digest,privateKey).toString('base64');
 }
 test('real SEP-53 Ed25519 signatures authorize proposal and acknowledgement',async()=>{
