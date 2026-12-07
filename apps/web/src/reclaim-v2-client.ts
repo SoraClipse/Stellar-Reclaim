@@ -96,7 +96,7 @@ export class ReclaimApi {
   private readonly transport:typeof fetch;
   readonly origin:string;
   readonly wallet:BrowserSigningWallet;
-  constructor(origin:string,wallet:BrowserSigningWallet,transport:typeof fetch=fetch){
+  constructor(origin:string,wallet:BrowserSigningWallet,transport:typeof fetch=(input,init)=>globalThis.fetch(input,init)){
     this.origin=origin;this.wallet=wallet;
     const url=new URL(origin);
     if(url.origin!==origin||(!['http:','https:'].includes(url.protocol)||(url.protocol==='http:'&&!['127.0.0.1','localhost'].includes(url.hostname))))
