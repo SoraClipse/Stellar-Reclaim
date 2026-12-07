@@ -19,11 +19,11 @@ test('browser routes are navigable and public information stays non-custodial',a
  await expect(page.getByRole('heading',{name:'Request recovery'})).toBeVisible();
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
  await expect(page.getByRole('button',{name:/Sign and submit voluntary recovery request/})).toHaveCount(0);
- await page.getByRole('link',{name:'Recipient inbox'}).click();
+ await page.getByRole('link',{name:'Inbox'}).click();
  await expect(page.getByRole('heading',{name:'Recipient inbox'})).toBeVisible();
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
  await expect(page.getByText('No requests loaded.')).toHaveCount(0);
- await page.getByRole('link',{name:'Refund verification'}).click();
+ await page.getByRole('link',{name:'Receipts'}).click();
  await expect(page.getByRole('heading',{name:'Refund verification'})).toBeVisible();
  await expect(page.getByText(/payments cannot be reversed/i)).toBeVisible();
 });
@@ -54,7 +54,7 @@ test('keyboard skip links, focus-visible, no hidden request data, reduced-motion
  await page.keyboard.press('Enter');
  await expect(page.locator('#main-content')).toBeFocused();
  await expect(page.locator('body')).not.toHaveJSProperty('scrollWidth',99999);
- await page.getByRole('link',{name:'Recipient inbox'}).click();
+ await page.getByRole('link',{name:'Inbox'}).click();
  await expect(page.locator('#page-title')).toBeFocused();
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
  await expect(page.getByRole('button',{name:'Accept request 1 (consent only)'})).toHaveCount(0);
