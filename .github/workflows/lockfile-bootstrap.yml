@@ -1,0 +1,23 @@
+name: Generate Playwright lockfile for review
+on:
+  push:
+    branches: ['feat/issues-81-84-mariam']
+permissions:
+  contents: read
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - name: Generate complete dependency lockfile
+        run: corepack pnpm install --lockfile-only --no-frozen-lockfile
+      - name: Emit reviewed lockfile to job log
+        run: |
+          node -e "const fs=require('fs');console.log('LOCKFILE_START');console.log(fs.readFileSync('pnpm-lock.yaml','utf8'));console.log('LOCKFILE_END')"

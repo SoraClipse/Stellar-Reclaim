@@ -1,0 +1,24 @@
+name: Issues 81-84 complete repository verification
+on:
+  push:
+    branches: ['feat/issues-81-84-mariam']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - name: Locked install, lint, types, full tests, production build
+        run: bash scripts/verify.sh
+      - name: Standalone adversarial suite
+        run: corepack pnpm security:adversarial
+      - name: Dependency audit
+        run: corepack pnpm audit --audit-level high

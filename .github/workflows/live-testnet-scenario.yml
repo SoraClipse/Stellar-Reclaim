@@ -1,0 +1,31 @@
+name: Read-only real Testnet scenario
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/issues-81-84-mariam']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Live Horizon proof with public historical Testnet hashes
+        env:
+          RECLAIM_TESTNET_SCENARIO_FILE: tests/fixtures/live-testnet-public.json
+          RECLAIM_TESTNET_REPORT_FILE: testnet-read-only-report.json
+        run: corepack pnpm verify:testnet:scenario
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-testnet-read-only-verification-report
+          path: testnet-read-only-report.json
+          if-no-files-found: error

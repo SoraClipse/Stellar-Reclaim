@@ -1,0 +1,28 @@
+name: Dedicated security scanning
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/issues-81-84-mariam']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - name: Locked dependency installation
+        run: corepack pnpm install --frozen-lockfile
+      - name: Fail on high and critical dependency vulnerabilities
+        run: corepack pnpm audit --audit-level high
+      - name: Source key-pattern scan
+        run: node scripts/check-secret-patterns.mjs
+      - name: Adversarial security cases
+        run: corepack pnpm security:adversarial

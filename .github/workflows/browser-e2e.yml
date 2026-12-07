@@ -1,0 +1,26 @@
+name: Browser Playwright E2E
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/issues-81-84-mariam']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm web:build
+      - name: Install pinned Playwright Chromium
+        run: corepack pnpm exec playwright install --with-deps chromium
+      - name: Browser E2E against local compiled UI
+        run: corepack pnpm browser:e2e
