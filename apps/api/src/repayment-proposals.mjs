@@ -80,10 +80,12 @@ export class RepaymentProposalService{
   const id=randomBytes(32).toString('hex');
   this.db.exec('BEGIN IMMEDIATE');
   try{
+   const committedAt=this.now();
+   if(committedAt>=p.expiresAt||committedAt>=data.expiresAt||committedAt<p.issuedAt-30)fail('expired');
    const nonce=this.db.prepare('INSERT OR IGNORE INTO voluntary_repayment_nonce_use VALUES(?,?,?)').run(p.network,p.digest,p.nonce);
    if(nonce.changes!==1)fail('replayed');
    this.db.prepare('INSERT INTO voluntary_repayment_proposals(proposal_id,request_digest,recipient,sender,proposal_json,proposal_signature,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?)')
-    .run(id,p.digest,actor,p.sender,JSON.stringify(p),signature,p.expiresAt,now);
+    .run(id,p.digest,actor,p.sender,JSON.stringify(p),signature,p.expiresAt,committedAt);
    this.db.exec('COMMIT');
   }catch(e){this.db.exec('ROLLBACK');throw e;}
   return {proposalId:id,status:'awaiting_sender_acknowledgement',expiresAt:p.expiresAt,automatedDebit:false,enforceableDebt:false};
@@ -101,8 +103,10 @@ export class RepaymentProposalService{
   if(!valid)fail('invalid_signature');
   this.db.exec('BEGIN IMMEDIATE');
   try{
+   const committedAt=this.now();
+   if(committedAt>=row.expires_at||committedAt>=ack.expiresAt||committedAt>=JSON.parse(request.canonical_json).expiresAt)fail('expired');
    const updated=this.db.prepare('UPDATE voluntary_repayment_proposals SET acknowledged_at=?,ack_signature=?,ack_nonce=? WHERE proposal_id=? AND acknowledged_at IS NULL AND expires_at>?')
-    .run(now,signature,ack.nonce,ack.proposalId,now);
+    .run(committedAt,signature,ack.nonce,ack.proposalId,committedAt);
    if(updated.changes!==1)fail('already_acknowledged_or_expired');
    this.db.exec('COMMIT');
   }catch(e){this.db.exec('ROLLBACK');throw e;}
