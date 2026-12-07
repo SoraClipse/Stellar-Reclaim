@@ -18,6 +18,7 @@ import {corroboratePayment,ProviderDisagreement} from './provider-agreement.mjs'
 import {StellarLedgerClient, LedgerError} from '../../../packages/ledger/src/client.ts';
 import {NotificationSubscriptions,NotificationError} from './notifications/subscriptions.ts';
 import {SessionLifecycle} from './session-lifecycle.mjs';
+import {StructuredAuditLog} from './structured-audit.mjs';
 
 const HEX64=/^[0-9a-f]{64}$/;
 const errors=(status,code)=>Object.assign(new Error(code),{status,code});
@@ -45,6 +46,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
  const refundEvidence=new ReconciliationEvidence(db.db);
  const notifications=new NotificationSubscriptions(db.db,origin,network);
  const sessions=new SessionLifecycle(db.db,{now});
+ const audit=new StructuredAuditLog(db.db,{now});
 
  const receiptStmt=db.db.prepare(`SELECT r.digest,r.network,r.transaction_hash,r.operation_index,
    d.decision FROM recovery_requests r LEFT JOIN recipient_decisions d ON d.request_digest=r.digest
@@ -94,6 +96,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     if(!valid)throw errors(401,'invalid_signature_or_replay');
     const token=randomBytes(32).toString('hex');
     sessions.issue({token,account:challenge.account,network,origin,ttlSeconds:900});
+    audit.record({action:'auth_issued',outcome:'ok'});
     return response(200,{token,tokenType:'Bearer',expiresIn:900,network});
    }
    if(request.method==='POST'&&url.pathname==='/v2/logout'){
@@ -101,6 +104,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     limiter('logout',account,10,60000);
     const token=/^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization')??'')?.[1];
     sessions.revoke({token,account,network,origin});
+    audit.record({action:'logout',outcome:'ok'});
     return response(200,{revoked:true});
    }
    if(request.method==='POST'&&url.pathname==='/v2/requests'){
@@ -115,6 +119,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     const payment=normalizePayment(lookup,signed.operationIndex);
     if(payment.type!=='payment')throw errors(422,'unsupported_payment_type');
     const saved=await verifyRecoveryRequest({request:signed,signature:body.signature,lookup,domain:origin,now:now(),store:db,signatureVerifier:verifySep53AccountSignature});
+    audit.record({action:'request_created',outcome:'ok'});
     // The recovery request has already committed; do not report failure if the optional notice queue is unavailable.
     try{notifications.enqueue({recipient:signed.recipient,digest:saved.digest,now:now()});}
     catch{console.error('Notification enqueue unavailable; recovery request was saved');}
@@ -181,6 +186,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
       throw errors(422,'original_payment_mismatch');
     const progress=verifiedRefunds.apply({digest:body.digest,refund:{network,transactionHash:observed.transactionHash,
       operationIndex:observed.operationIndex,stroops:matched.amountStroops},at:now()});
+    audit.record({action:'refund_verified',outcome:'ok'});
     return response(200,{digest:body.digest,...progress,providerAgreement:secondaryLedgerFactory?'two_sources':'single_source'});
    }
    if(request.method==='POST'&&url.pathname==='/v2/decisions'){
@@ -195,6 +201,7 @@ export function createSecureService({dbPath,origin,network='testnet',ledgerFacto
     if(!await verifySep53AccountSignature(account,signature,bytes))throw errors(401,'invalid_decision_signature');
     try{db.recordRecipientDecision({digest,recipient:account,decision,signature,signedAt:now()});}
     catch(e){if(/UNIQUE constraint failed/.test(String(e?.message)))throw errors(409,'decision_already_recorded');throw e;}
+    audit.record({action:'consent_recorded',outcome:'ok'});
     return response(200,{digest,status:decision,requiresSeparatePayment:true,refundVerified:false});
    }
    const receipt=/^\/v2\/receipts\/([0-9a-f]{64})$/.exec(url.pathname);
