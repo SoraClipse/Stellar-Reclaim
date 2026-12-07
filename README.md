@@ -1,96 +1,156 @@
 # Stellar Reclaim
 
-**Development-stage, Testnet-only verification. Not audited or production-ready.**
+**A non-custodial recovery coordination protocol for mistaken Stellar payments.**
 
-Stellar Reclaim is an open-source, **voluntary**, **non-custodial** coordination
-tool for requesting the return of mistaken Stellar payments. It **cannot reverse
-a settled transaction, freeze assets, compel a recipient, or send funds for a
-recipient**. A recipient may refuse without any protocol penalty.
+[![CI](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/ci.yml/badge.svg)](https://github.com/SoraClipse/Stellar-Reclaim/actions)
+[![Browser E2E](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/browser-e2e.yml/badge.svg)](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/browser-e2e.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-## Implemented and not implemented
+Stellar Reclaim gives senders and recipients a structured, verifiable way to coordinate voluntary returns of mistaken payments. It combines Stellar ledger evidence, wallet-signed requests, explicit recipient consent and independently matched refund operations without taking custody of funds.
 
-Implemented in this repository: exact stroop arithmetic, bounded read-only
-Horizon lookups and payment normalization, signed authentication primitives,
-recovery lifecycle logic, an authenticated and SQLite-backed Testnet API, and
-unit tests for operation matching, consent transitions and refund accounting.
+**Project maturity:** development-stage Testnet implementation. Public staging, real wallet-extension lifecycle evidence and independent security review remain release gates. Stellar Reclaim cannot reverse a finalized payment, freeze funds, compel repayment or execute transfers on behalf of users.
 
-**Not implemented/verified:** an audited or deployed service, full wallet
-compatibility, automatic settlement indexing, end-to-end signed/deployed Testnet recovery
-evidence, or automatic payment execution. The old ephemeral API was disabled; the prototype UI is not connected to the
-new secure endpoints. Durable storage does not by itself establish production readiness. Unit tests and fixtures
-are not proof of live Stellar settlement.
+## The problem
 
-## Supported payments and wallets
+Stellar enables fast, final payments, but mistakes such as an incorrect destination or amount can be difficult to resolve. A sender may have a transaction hash but no standardized way to communicate a recovery request, establish ownership, record recipient consent or prove a subsequent return. Wallets and payment applications must otherwise build these coordination tools independently.
 
-Read-only ledger parsing covers successful classic payment and supported
-path-payment operations on explicitly selected Stellar networks; the
-voluntary refund matcher currently accepts **classic payment operations**
-only, with matching network, asset, issuer and return destination. Contract
-invocations and arbitrary operations are not eligible for refund matching.
-The secure API uses domain/network-bound **SEP-53** Ed25519 authentication and accepts
-canonical base64 or hex-encoded signatures. A real Freighter wallet adapter has **not**
-been independently tested or integrated; the legacy browser prototype is not connected.
-Never enter or upload a wallet seed phrase.
+## Our solution
 
-## Fresh-clone development
+Stellar Reclaim separates recovery coordination from settlement. A sender proves control of the originating account, references a finalized payment and signs a bounded request. The recipient can independently review, accept, decline or ignore it. If the recipient chooses to return funds using their own wallet, Reclaim verifies the separate finalized payment and records a receipt. Partial returns can be tracked without confusing consent with settlement.
 
-Install Node.js >=22.16.0 and enable Corepack:
+## Why Stellar
+
+- Uses Stellar's finalized transaction and operation records through Horizon.
+- Uses Stellar G-addresses, Ed25519 and SEP-53 message signatures for account ownership and consent.
+- Preserves exact seven-decimal stroop arithmetic and asset/issuer identity.
+- Respects ledger finality and user custody; no privileged reversal mechanism or new token is required.
+- Provides reusable protocol, wallet and developer components that could help wallets, payment applications, merchants and support teams build safer recovery experiences.
+
+These are intended ecosystem benefits, not claims of existing partnerships or adoption.
+
+## Capabilities and evidence
+
+| Capability | Current implementation |
+| --- | --- |
+| Payment verification | Read-only Horizon normalization and exact classic payment matching |
+| Recovery requests | Canonical signed requests, expiry, nonce and replay protection |
+| Recipient consent | Authenticated private inbox and separately signed accept/decline decisions |
+| Refund accounting | Verified existing return operations, partial/full accounting and durable receipts |
+| Wallet workspace | React/TypeScript UI with Freighter/Varial and Cactus Link Testnet adapters |
+| Backend | Versioned Testnet API, SQLite persistence, session and privacy controls |
+| Operations | Rate limits, audit logging, job leases, backup and monitoring components |
+| Developer tools | SDK, wallet components, offline verification CLI, examples and developer documentation |
+| Deployment | Container and reverse-proxy configuration, staging preflight and release dry-run |
+| Quality | Unit, integration, conformance, load, adversarial and browser test suites |
+
+Implementation means code exists in the repository; it does not imply independent audit or live deployment. See [feature status](docs/feature-status.md) and [current architecture](docs/architecture-current.md) for evidence boundaries.
+
+## How recovery works
+
+1. **Inspect:** the sender selects a finalized Testnet transaction and operation index; the ledger reader checks the payment details.
+2. **Authenticate:** the wallet signs a domain-, network- and nonce-bound ownership challenge. The API issues a short-lived session.
+3. **Request:** the sender signs a canonical recovery request for an amount no greater than the original payment.
+4. **Consent:** the recipient authenticates separately and may sign an acceptance or decline. Acceptance does not transfer funds.
+5. **Return:** if willing, the recipient makes a new payment using their own wallet outside Reclaim.
+6. **Verify:** the API matches the finalized return operation against the original request, prevents duplicate crediting and records the verified amount and receipt.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    W[User-owned Stellar wallet] -->|SEP-53 signatures| UI[React workspace]
+    UI -->|Versioned API| API[Testnet recovery API]
+    API --> AUTH[Authentication and consent]
+    API --> DB[(SQLite requests and receipts)]
+    API --> CORE[Protocol and refund matching]
+    CORE -->|Read-only lookup| H[Stellar Testnet Horizon]
+    API --> OPS[Rate limits and operator controls]
+    W -. Separate voluntary payment .-> H
+```
+
+The browser never holds wallet seeds. The backend validates signatures and authoritative ledger evidence rather than trusting client claims. Optional reconciliation components observe existing operations; they do not autonomously execute payments. A production deployment would require a reviewed HTTPS gateway, operator controls and independent verification.
+
+### Repository layout
+
+| Directory | Responsibility |
+| --- | --- |
+| `apps/web` | Browser workspace, wallet adapters and recovery screens |
+| `apps/api` | Authenticated API, persistence, refund verification and operations |
+| `packages/protocol`, `packages/core` | Canonical messages, lifecycle and exact amount logic |
+| `packages/ledger` | Stellar ledger reading and operation matching |
+| `packages/auth`, `packages/wallet-sdk` | Authentication and wallet integration |
+| `packages/developer-sdk`, `packages/wallet-components`, `packages/cli` | Reusable developer tools |
+| `tests` | Conformance, load, adversarial, browser and Testnet verification |
+| `deploy`, `scripts` | Deployment and reproducibility tooling |
+| `docs` | Architecture, protocol, security and contributor documentation |
+
+## Getting started
+
+Requirements: Git, Node.js 22.16 or newer, Corepack and pnpm 9.15.9. For manual wallet exercises, use a supported wallet configured for **Stellar Testnet** only.
 
 ```sh
 git clone https://github.com/SoraClipse/Stellar-Reclaim.git
 cd Stellar-Reclaim
 corepack enable
 corepack pnpm install --frozen-lockfile
-corepack pnpm lint
-corepack pnpm typecheck
-corepack pnpm test
-corepack pnpm build
-export RECLAIM_ORIGIN=http://127.0.0.1:8787
-export RECLAIM_DB_PATH=./reclaim-testnet.sqlite
-corepack pnpm api
+corepack pnpm verify
 ```
 
-Or run `bash scripts/verify.sh` to run the complete offline verification.
-The API is **local-development-only** and not production hardened.
-To inspect real transactions, use `StellarLedgerClient('testnet')` and the
-read-only lookup/normalization APIs; no secret key is required.
+Start the local API in one terminal:
 
-## Trust, privacy and limitations
+```sh
+RECLAIM_ORIGIN=http://127.0.0.1:4173 RECLAIM_DB_PATH=./reclaim-testnet.sqlite corepack pnpm api
+```
 
-Horizon responses are checked for network passphrase, successful transaction
-and consistent operations. Network access does not independently prove the
-honesty or availability of a Horizon server. Users must independently confirm
-recipient identity, transaction hash and asset issuer. Recovery notes and
-transaction metadata can be sensitive; do not publish identifying details,
-use public CI artifacts for private evidence, or assume public ledgers are
-private. SQLite persists signed requests, recipient decisions and manually verified refund operations, but distributed abuse
-limits, production privacy controls and verified refund reconciliation remain unfinished. A recipient's `accepted` status is **not** a refund;
-a verified new transaction is required, and duplicate crediting must be
-prevented by transactional persistent storage.
+Start the compiled web workspace in another terminal:
 
-## Documentation
+```sh
+RECLAIM_DEV_API_TARGET=http://127.0.0.1:8787 corepack pnpm web:serve
+```
 
-- [Bounded local API latency and outage benchmarks](docs/operations/slo.md) — synthetic p50/p95 measurements with no public RPC traffic.
-- [Opt-in two-provider refund reconciliation (Testnet; not production-ready)](docs/operations/automatic-refunds.md) — verified operation crediting, durable receipts and explicit operator gates.
-- [Resumable read-only Testnet ledger observer](docs/operations/reconciliation-worker.md) — opt-in, bounded, and **not** automatic refund settlement.
-- [Authenticated SQLite Testnet API and launch gates](docs/operations/secure-api.md)
-- [Development and deployment operations](docs/operations/deployment.md)
-- [Independently verified Testnet transaction hashes (10 → 4 + 6 XLM; signed API proof still pending)](docs/verification/evidence-2026-11-04.md)
-- [Issue #36 real signed-wallet and staging verification runbook](docs/verification/issue-36-proof-runbook.md)
-- [Opt-in real Testnet verification](docs/verification/testnet.md)
-- [Offline signed-request and receipt verification CLI](docs/offline-verification-cli.md)
-- [Recipient-controlled private in-app notifications](docs/recipient-notifications.md)
-- [Accessible request and recipient inbox preview](docs/request-inbox-accessibility.md)
-- [Freighter/Varial Testnet integration and manual release gate](docs/freighter-v2-workspace.md)
-- [Contribution guide](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
-- [Technical security protocol](docs/security-protocol.md)
-- [Threat model](docs/threat-model.md)
-- [Recovery coordination and refund matching](docs/implementation-9-12.md)
-- [API/UI prototype caveats](docs/issues-13-16.md)
+Open http://127.0.0.1:4173. The loopback bridge is for local development only. See the [wallet walkthrough](docs/freighter-v2-workspace.md) for the two-account Testnet exercise. Never use Mainnet funds or commit wallet secrets or local databases.
+
+## Testing and reproducible evidence
+
+```sh
+corepack pnpm verify
+corepack pnpm security:adversarial
+corepack pnpm security:scan-secrets
+corepack pnpm audit --audit-level high
+corepack pnpm exec playwright install --with-deps chromium
+corepack pnpm browser:e2e
+RECLAIM_TESTNET_SCENARIO_FILE=tests/fixtures/live-testnet-public.json corepack pnpm verify:testnet:scenario
+```
+
+The Playwright suite exercises the compiled UI with deterministic mock wallets. The public Testnet scenario checks recorded finalized operations for a 10 XLM payment and separate 4 + 6 XLM returns. It does **not** establish that a live signed recovery request and recipient consent occurred through a deployed Reclaim service.
+
+- [Current GitHub Actions results](https://github.com/SoraClipse/Stellar-Reclaim/actions)
+- [Public Testnet evidence](docs/verification/evidence-2026-11-04.md)
+- [Quality and verification methodology](docs/verification/issues-81-84.md)
+- [Signed wallet and staging proof runbook](docs/verification/issue-36-proof-runbook.md)
+
+## Security and trust
+
+Reclaim is non-custodial and Testnet-only. Its controls include signature verification, domain and network binding, nonce/expiry checks, exact amount arithmetic, recipient authorization, duplicate refund protection and private session handling. Ledger-provider trust, operational availability, wallet compatibility and independent review remain important limitations. Never publish private request metadata, bearer tokens or wallet secrets.
+
+Read the [security policy](SECURITY.md), [threat model](docs/threat-model.md) and [security protocol](docs/security-protocol.md). Automated security tests are not an independent audit.
+
+## Roadmap and open-source participation
+
+The next milestones are a fully evidenced two-wallet Testnet lifecycle, public HTTPS staging, independent provider verification, operational restore/monitoring drills, accessibility and wallet interoperability validation, and a documented Testnet release. Mainnet use is outside the current release scope.
+
+Contributors can help improve wallet interoperability, accessibility, ledger verification, protocol conformance, SDK integration, documentation and operational reliability. Start with the [contribution guide](CONTRIBUTING.md), [developer contribution guide](docs/contributor-guide-v2.md) and [issues](https://github.com/SoraClipse/Stellar-Reclaim/issues). Propose scoped, reproducible improvements with tests and clear evidence.
+
+## Further documentation
+
 - [Product specification](docs/product-spec.md)
 - [Engineering roadmap](docs/ROADMAP.md)
-- [Open issues](https://github.com/SoraClipse/Stellar-Reclaim/issues)
+- [Secure API](docs/operations/secure-api.md)
+- [Deployment](docs/operations/deployment.md)
+- [Offline verification CLI](docs/offline-verification-cli.md)
+- [Wallet SDK](docs/wallet-sdk.md)
+- [Refund reconciliation](docs/operations/automatic-refunds.md)
 
-Apache-2.0 licensed; see [LICENSE](LICENSE). Independent project, not an
-official Stellar Development Foundation or Drips release.
+## License
+
+Apache-2.0 — see [LICENSE](LICENSE). Maintained by the SoraClipse open-source project. Independent of the Stellar Development Foundation and Drips; no official affiliation or program acceptance is implied.
