@@ -20,10 +20,15 @@
     "offline:verify": "node --experimental-strip-types packages/cli/src/run.mjs",
     "load:local": "node --experimental-strip-types tests/load/recovery-api.ts",
     "reconcile:verified:once": "node --experimental-strip-types scripts/reconcile-refunds-once.mjs",
-    "verify:testnet:proof": "node --experimental-strip-types scripts/verify-testnet-proof.mjs"
+    "verify:testnet:proof": "node --experimental-strip-types scripts/verify-testnet-proof.mjs",
+    "browser:e2e": "playwright test -c tests/browser/playwright.config.mjs",
+    "security:adversarial": "node --experimental-strip-types --test tests/adversarial/*.test.mjs",
+    "verify:testnet:scenario": "node --experimental-strip-types tests/e2e/live-testnet-scenario.mjs",
+    "security:scan-secrets": "node scripts/check-secret-patterns.mjs"
   },
   "devDependencies": {
-    "typescript": "5.8.3"
+    "typescript": "5.8.3",
+    "@playwright/test": "1.57.0"
   },
   "dependencies": {
     "@stellar/varial-sdk": "7.0.0",

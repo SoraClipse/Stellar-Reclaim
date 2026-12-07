@@ -1,0 +1,8 @@
+{
+  "network":"testnet",
+  "transactions":{
+    "original":{"hash":"72aee7d6750e03447eafd63f3330665ad8631e5023d3db5a4138c7231880f5a8","operationIndex":0},
+    "partial":{"hash":"dee132fc3d2d1a00bb5768671684b4b2a11077a56cddf893b3ccfbe109f6bcb1","operationIndex":0},
+    "final":{"hash":"a171841fb86dbb5c8b0367ca2f3d46b34b3d9d382e2818197a008ad935902de7","operationIndex":0}
+  }
+}

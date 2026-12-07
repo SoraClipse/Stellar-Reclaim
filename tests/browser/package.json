@@ -1,0 +1,6 @@
+{
+  "name":"@stellar-reclaim/browser-e2e",
+  "private":true,
+  "type":"module",
+  "scripts":{"test":"playwright test -c playwright.config.mjs"}
+}
