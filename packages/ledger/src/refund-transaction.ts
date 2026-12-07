@@ -54,7 +54,7 @@ export async function approveVoluntaryRefund(preview:RefundPreview,approved:bool
  if(!(tx instanceof Transaction))throw new TypeError('Fee bump refund unsupported');
  if(tx.signatures.length!==0||tx.operations.length!==1||tx.operations[0]?.type!=='payment'||
     tx.source!==preview.source||tx.operations[0].destination!==preview.destination||
-    tx.operations[0].amount!==preview.amount)throw new TypeError('Refund XDR does not match preview');
+    formatStroops(parseStroops(tx.operations[0].amount))!==preview.amount)throw new TypeError('Refund XDR does not match preview');
  await wallet.assertCurrent();
  if(signal?.aborted)throw new TypeError('Signing cancelled');
  const signed=await wallet.reviewAndSign(preview.xdr,Networks.TESTNET,signal);

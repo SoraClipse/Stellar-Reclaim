@@ -18,7 +18,7 @@ test('unsigned refund is exact, memo-bound and wallet approval is required',asyn
  assert.equal(preview.networkPassphrase,Networks.TESTNET);
  const tx=TransactionBuilder.fromXDR(preview.xdr,Networks.TESTNET);
  assert.equal(tx.signatures.length,0);assert.equal(tx.operations[0].type,'payment');
- assert.equal(tx.operations[0].destination,A);assert.equal(tx.operations[0].amount,'3');
+ assert.equal(tx.operations[0].destination,A);assert.equal(tx.operations[0].amount,'3.0000000');
  assert.equal(tx.memo.type,'hash');
  const signing={assertCurrent:async()=>{},reviewAndSign:async(xdr,network)=>{assert.equal(xdr,preview.xdr);assert.equal(network,Networks.TESTNET);return 'signed-wallet-envelope';}};
  await assert.rejects(approveVoluntaryRefund(preview,false,signing),/explicitly approve/);

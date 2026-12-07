@@ -13,7 +13,7 @@ export function inspectClassicRefund(preview:RefundPreview,now=Math.floor(Date.n
  if(!(tx instanceof Transaction))throw new TypeError('Only classic transaction envelopes supported');
  if(tx.signatures.length||tx.operations.length!==1||tx.operations[0]?.type!=='payment'||
     tx.source!==preview.source||tx.operations[0].destination!==preview.destination||
-    tx.operations[0].amount!==preview.amount)throw new TypeError('Unexpected transaction operations');
+    formatStroops(parseStroops(tx.operations[0].amount))!==preview.amount)throw new TypeError('Unexpected transaction operations');
  const seq=BigInt(preview.sequence);
  if(tx.sequence!==preview.sequence||seq<1n||tx.fee!==preview.feeStroops)
   throw new TypeError('Transaction sequence/fee mismatch');

@@ -17,7 +17,10 @@ export function historyCursor(value:string|null):string|null {
  return value;
 }
 export class WalletPaymentHistory {
- constructor(private readonly transport:HistoryTransport=fetch,private readonly timeoutMs=7000){
+ private readonly transport:HistoryTransport;
+ private readonly timeoutMs:number;
+ constructor(transport:HistoryTransport=fetch,timeoutMs=7000){
+  this.transport=transport;this.timeoutMs=timeoutMs;
   if(!Number.isSafeInteger(timeoutMs)||timeoutMs<100||timeoutMs>20000)throw new TypeError('Invalid timeout budget');
  }
  private async get(path:string,signal?:AbortSignal):Promise<Record<string,unknown>>{
