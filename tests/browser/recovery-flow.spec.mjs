@@ -73,7 +73,9 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
   return sign(null,digest,pair.privateKey).toString('base64');
  });
  await page.addInitScript(({account,networkPassphrase})=>{
-  window.freighterApi={
+  // The production app's locally pinned wallet bundle installs its own
+  // window.freighterApi later. Install our deterministic mock after load.
+  window.__reclaimTestWallet={
    isConnected:async()=>({isConnected:true}),
    requestAccess:async()=>({address:account}),
    getAddress:async()=>({address:account}),
@@ -91,6 +93,7 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  });
  await page.goto(BASE+'/inbox');
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
+ await page.evaluate(()=>{window.freighterApi=window.__reclaimTestWallet;});
  expect(authorized).toBe(0);expect(inboxCalls).toBe(0);
  await page.getByRole('button',{name:/Connect Freighter/}).click();
  const diag=await page.evaluate(()=>({wallet:typeof window.freighterApi,sign:typeof window.mockSep53Sign,crypto:!!crypto?.subtle}));
