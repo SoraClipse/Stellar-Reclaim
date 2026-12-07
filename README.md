@@ -2,8 +2,8 @@
 
 **A non-custodial recovery coordination protocol for mistaken Stellar payments.**
 
-[![CI](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/ci.yml/badge.svg)](https://github.com/SoraClipse/Stellar-Reclaim/actions)
-[![Browser E2E](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/browser-e2e.yml/badge.svg)](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/browser-e2e.yml)
+[![CI](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SoraClipse/Stellar-Reclaim/actions)
+[![Browser E2E](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/browser-e2e.yml/badge.svg?branch=main)](https://github.com/SoraClipse/Stellar-Reclaim/actions/workflows/browser-e2e.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 Stellar Reclaim gives senders and recipients a structured, verifiable way to coordinate voluntary returns of mistaken payments. It combines Stellar ledger evidence, wallet-signed requests, explicit recipient consent and independently matched refund operations without taking custody of funds.
