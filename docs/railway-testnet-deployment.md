@@ -1,9 +1,9 @@
 # Railway Testnet staging deployment
 
-**Project:** Stellar-Reclaim (Railway)  
-**Environment:** testnet  
-**Service:** stellar-reclaim-app  
-**Public staging URL:** https://stellar-reclaim-app-testnet.up.railway.app/  
+**Project:** Stellar-Reclaim (Railway)
+**Environment:** testnet
+**Service:** stellar-reclaim-app
+**Public staging URL:** https://stellar-reclaim-app-testnet.up.railway.app/
 **Health endpoint:** https://stellar-reclaim-app-testnet.up.railway.app/health
 
 ## Architecture
