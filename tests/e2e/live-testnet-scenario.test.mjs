@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {generateKeyPairSync} from 'node:crypto';
+import {StrKey} from '@stellar/stellar-sdk';
 import {verifyScenario} from './live-testnet-scenario.mjs';
 const A='a'.repeat(64),B='b'.repeat(64),C='c'.repeat(64);
-const original='G'+'A'.repeat(55),recipient='G'+'B'.repeat(55);
+const account=()=>StrKey.encodeEd25519PublicKey(generateKeyPairSync('ed25519').publicKey.export({format:'der',type:'spki'}).subarray(-32));
+const original=account(),recipient=account();
 const source={
  [A]:{ledger:10,from:original,to:recipient,amount:'10'},
  [B]:{ledger:11,from:recipient,to:original,amount:'4'},
