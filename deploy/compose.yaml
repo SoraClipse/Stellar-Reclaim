@@ -1,0 +1,64 @@
+# Compose is an operator-controlled Testnet staging topology.
+# Run from the repository root with: docker compose -f deploy/compose.yaml ...
+name: stellar-reclaim-testnet
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: stellar-reclaim-api:local
+    user: "10001:10001"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    environment:
+      RECLAIM_DEPLOYMENT: tls-proxy
+      RECLAIM_NETWORK: testnet
+      RECLAIM_ORIGIN: ${RECLAIM_ORIGIN:?Set HTTPS origin}
+      RECLAIM_DB_PATH: /var/lib/reclaim/recovery.sqlite
+      RECLAIM_LIMIT_DB_PATH: /var/lib/reclaim/limits.sqlite
+      RECLAIM_PROXY_PEERS: 127.0.0.1
+      RECLAIM_PROXY_SHARED_SECRET: ${RECLAIM_PROXY_SHARED_SECRET:?Set strong proxy secret}
+      PORT: "8787"
+    volumes:
+      - type: bind
+        source: ${RECLAIM_DATA_DIR:?Private persistent directory required}
+        target: /var/lib/reclaim
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 256m
+    network_mode: host
+    healthcheck:
+      test: ["CMD","node","-e","const http=require('node:http');http.get('http://127.0.0.1:8787/health',r=>process.exit(r.statusCode===403?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    image: stellar-reclaim-web:local
+    user: "10001:10001"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 64
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:4173:4173"
+    healthcheck:
+      test: ["CMD","node","-e","require('node:http').get('http://127.0.0.1:4173/',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
