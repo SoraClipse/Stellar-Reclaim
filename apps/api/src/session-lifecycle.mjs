@@ -28,7 +28,8 @@ export class SessionLifecycle{
  }
  authenticate(token,network,origin){
   if(typeof token!=='string'||!HEX.test(token))return null;
-  return this.active.get(digest(token),this.now())??null;
+  const row=this.active.get(digest(token),this.now());
+  return row?.network===network&&row?.origin===origin?row:null;
  }
  revoke({token,account,network,origin}){
   if(typeof token!=='string'||!HEX.test(token)||!account||!origin||network!=='testnet')
