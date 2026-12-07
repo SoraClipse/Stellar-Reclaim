@@ -93,6 +93,8 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  await expect(page.getByText('Authentication required. No personal inbox content is loaded.')).toBeVisible();
  expect(authorized).toBe(0);expect(inboxCalls).toBe(0);
  await page.getByRole('button',{name:/Connect Freighter/}).click();
+ const diag=await page.evaluate(()=>({wallet:typeof window.freighterApi,sign:typeof window.mockSep53Sign,crypto:!!crypto?.subtle}));
+ console.log('MOCK_DIAGNOSTICS',JSON.stringify({diag,authorized,inboxCalls}));
  await expect(async()=>{
   const text=await page.locator('p[role="alert"]').innerText();
   if(text)throw Error('Mock wallet failed: '+text);
