@@ -22,7 +22,7 @@ function fixture(){
   const request={network:'testnet',transactionHash:hash,operationIndex:0,originalSender:from,recipient:to,
    returnDestination:from,asset,requestedAmount:amount,originalAmount:amount,notes:note};
   db.prepare(`INSERT INTO recovery_requests(digest,network,transaction_hash,operation_index,original_sender,recipient,nonce,canonical_json,signature,expires_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?)`).run(digest,'testnet',hash,0,from,to,h('e'),JSON.stringify(request),'sig',5000);
+    VALUES(?,?,?,?,?,?,?,?,?,?)`).run(digest,'testnet',hash,0,from,to,digest,JSON.stringify(request),'sig',5000);
  };
  const close=()=>{store.close();rmSync(dir,{recursive:true,force:true});};
  return {db,add,close,path};

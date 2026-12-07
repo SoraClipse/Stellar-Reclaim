@@ -41,7 +41,7 @@ export function verifyReceiptIntegrity(receipt){
  if(!receipt||typeof receipt!=='object'||Array.isArray(receipt)||!receipt.integrity||
   receipt.integrity.algorithm!=='sha256'||!HASH.test(receipt.integrity.digest))return false;
  const {integrity,...payload}=receipt;
- if(Object.keys(payload).sort().join(',')!=='consentStatus,network,notice,original,refunds,refundedStroops,requestDigest,requestedStroops,settlementVerified,status,version')
+ if(Object.keys(payload).sort().join(',')!=='consentStatus,network,notice,original,refundedStroops,refunds,requestDigest,requestedStroops,settlementVerified,status,version')
   return false;
  if(payload.version!==1||payload.network!=='testnet'||!HASH.test(payload.requestDigest)||
   !payload.original||payload.original.network!=='testnet'||!HASH.test(payload.original.transactionHash)||
