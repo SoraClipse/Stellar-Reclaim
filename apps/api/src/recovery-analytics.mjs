@@ -2,12 +2,13 @@
  * notes, request IDs or transaction references. Money is exact BigInt stroops.
  */
 import {assertAccount,parseStroops,formatStroops} from '../../../packages/core/src/index.ts';
+import {VerifiedRefundStore} from './refund-store.mjs';
 const HASH=/^[0-9a-f]{64}$/;
 const MAX=9223372036854775807n;
 function value(n){if(n<0n||n>MAX)throw new RangeError('Invalid aggregate amount');return n===0n?'0':formatStroops(n);}
 const key=asset=>asset.type==='native'?'XLM':asset.code+':'+asset.issuer;
 export class RecoveryAnalytics {
- constructor(db){this.db=db;this.rows=db.prepare(`SELECT r.digest,r.canonical_json,
+ constructor(db){this.db=db;new VerifiedRefundStore(db);this.rows=db.prepare(`SELECT r.digest,r.canonical_json,
    d.decision FROM recovery_requests r
    LEFT JOIN recipient_decisions d ON d.request_digest=r.digest
    WHERE r.network='testnet' AND (r.original_sender=? OR r.recipient=?)
