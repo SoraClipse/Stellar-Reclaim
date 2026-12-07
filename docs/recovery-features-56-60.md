@@ -8,7 +8,7 @@ The modules in this branch are **isolated Testnet-first ports**. They do not add
 
 ## #57 Voluntary repayment proposals
 
-`RepaymentProposalService(db,{origin,now,verify})` offers `propose({actor,proposal,signature})` and `acknowledge({actor,ack,signature})`. Payloads use network and domain-bound SEP-53 signing bytes, strict nonces, expiry, exact stroops and a maximum of 24 scheduled installments. The recipient signs the repayment proposal; the sender separately signs acknowledgement. Signatures are verified before storing, and replay protection and acceptance are durable. The service **does not debit anyone, initiate payments, or create an enforceable debt**. Any financial transfer must be independently initiated by a wallet.
+`RepaymentProposalService(db,{origin,now,verify})` offers `propose({actor,proposal,signature})` and `acknowledge({actor,ack,signature})`. Payloads use network and domain-bound SEP-53 signing bytes, strict nonces, expiry, exact stroops and a maximum of 24 scheduled installments. Both signatures and the underlying request expiry are checked again before atomic persistence, so delayed asynchronous signature verification cannot revive expired proposals. The recipient signs the repayment proposal; the sender separately signs acknowledgement. Signatures are verified before storing, and replay protection and acceptance are durable. The service **does not debit anyone, initiate payments, or create an enforceable debt**. Any financial transfer must be independently initiated by a wallet.
 
 ## #58 Opt-in notification preferences
 
@@ -16,7 +16,7 @@ The modules in this branch are **isolated Testnet-first ports**. They do not add
 
 ## #59 Shareable request links
 
-`ScopedRequestLinks(db,{origin,now})` generates cryptographically random, non-enumerable 256-bit link tokens; the database holds only SHA-256 token hashes. Create and revoke are authorized to the request's sender. Resolve requires an independently authenticated, specifically scoped participant and returns only a digest; no request content is sent to unauthenticated link visitors. Expiry and revocation fail closed with indistinguishable `not_found` responses. Callers should rate-limit URL lookups and avoid leaking tokens in logs/referrers.
+`ScopedRequestLinks(db,{origin,now})` generates cryptographically random, non-enumerable 256-bit link tokens; the database holds only SHA-256 token hashes. Create and revoke are authorized to the request's sender. Resolve requires an independently authenticated, specifically scoped participant and returns only a digest; no request content is sent to unauthenticated link visitors. The token cannot outlive its underlying recovery request; request expiry is checked again at resolution. Expiry and revocation fail closed with indistinguishable `not_found` responses. Callers should rate-limit URL lookups and avoid leaking tokens in logs/referrers.
 
 ## #60 Expiration and cancellation
 
