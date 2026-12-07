@@ -191,7 +191,8 @@ test('logout invalidates only its authenticated bearer, blocks replay and surviv
  const f=fixture();
  try{
   let s=f.start();
-  const first=await login(s,sender),second=await login(s,sender);
+  const freshAccount=who();
+  const first=await login(s,freshAccount),second=await login(s,freshAccount);
   assert.equal((await call(s,'GET','/v2/inbox',null,first.token)).status,200);
   assert.equal((await call(s,'POST','/v2/logout',null,first.token)).status,200);
   assert.equal((await call(s,'GET','/v2/inbox',null,first.token)).status,401);
