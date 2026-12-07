@@ -95,6 +95,9 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
  await page.getByRole('button',{name:/Connect Freighter/}).click();
  const diag=await page.evaluate(()=>({wallet:typeof window.freighterApi,sign:typeof window.mockSep53Sign,crypto:!!crypto?.subtle}));
  console.log('MOCK_DIAGNOSTICS',JSON.stringify({diag,authorized,inboxCalls}));
+ const scriptErrors=await page.evaluate(()=>({walletMethods:Object.keys(window.freighterApi??{}),url:window.location.origin}));
+ console.log('MOCK_CONTEXT',JSON.stringify(scriptErrors));
+ console.log('MOCK_REQUESTS',JSON.stringify({authorized,inboxCalls}));
  await expect(async()=>{
   const text=await page.locator('p[role="alert"]').innerText();
   if(text)throw Error('Mock wallet failed: '+text);
