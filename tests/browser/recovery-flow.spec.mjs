@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {createHash,generateKeyPairSync,sign,verify} from 'node:crypto';
 import {StrKey} from '@stellar/stellar-sdk';
 
 const BASE='http://127.0.0.1:4173';
@@ -92,8 +92,13 @@ test('throwaway SEP-53 mock wallet authenticates and loads only its private inbo
   const path=new URL(route.request().url()).pathname;
   const reply=body=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   if(path==='/v2/challenges')return reply({challenge,message:'stellar-reclaim.wallet-ownership.v1\n'+JSON.stringify(challenge)});
-  if(path==='/v2/auth'){authorized++;return reply({token:'9'.repeat(64),tokenType:'Bearer',expiresIn:600,network:'testnet'});}
-  if(path==='/v2/inbox'){inboxCalls++;return reply({requests:[]});}
+  if(path==='/v2/auth'){
+   const body=route.request().postDataJSON();
+   expect(body.challenge).toEqual(challenge);
+   const digest=createHash('sha256').update('Stellar Signed Message:\n').update('stellar-reclaim.wallet-ownership.v1\n'+JSON.stringify(challenge)).digest();
+   expect(verify(null,digest,pair.publicKey,Buffer.from(body.signature,'base64'))).toBe(true);
+   authorized++;return reply({token:'9'.repeat(64),tokenType:'Bearer',expiresIn:600,network:'testnet'});}
+  if(path==='/v2/inbox'){expect(route.request().headers().authorization).toBe('Bearer '+'9'.repeat(64));inboxCalls++;return reply({requests:[]});}
   throw Error('Unexpected request in mock browser harness: '+path);
  });
  await page.goto(BASE+'/inbox');
