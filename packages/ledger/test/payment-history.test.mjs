@@ -25,8 +25,9 @@ test('account-scoped cursor payment history has exact identity and never accepts
  assert.equal(page.payments[1].operationIndex,2);assert.equal(page.nextCursor,'199');
  assert.match(t.urls[1],new RegExp('/accounts/'+A+'/payments'));
  assert.ok(t.urls.every(u=>u.startsWith('https://horizon-testnet.stellar.org')));
- const next=await service.list(A,page.nextCursor,2);
- assert.equal(next.payments.length,2);
+ const nextTransport=transport([payment('198',{transaction_hash:'c'.repeat(64)}),payment('197',{transaction_hash:'d'.repeat(64)})]);
+ const next=await new WalletPaymentHistory(nextTransport.fn).list(A,page.nextCursor,2);
+ assert.equal(next.payments.length,2);assert.equal(next.nextCursor,'197');
  assert.throws(()=>historyCursor('1&limit=999'));
  await assert.rejects(service.list('invalid'));
  await assert.rejects(service.list(A,null,51));
