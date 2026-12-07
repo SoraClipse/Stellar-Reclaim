@@ -1,0 +1,22 @@
+# Railway Testnet only: public web gateway + private loopback API.
+FROM node:22.16.0-bookworm-slim AS build
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages ./packages
+COPY apps ./apps
+COPY schemas ./schemas
+COPY scripts ./scripts
+COPY tsconfig*.json ./
+RUN corepack pnpm install --frozen-lockfile && corepack pnpm build
+
+FROM node:22.16.0-bookworm-slim
+ENV NODE_ENV=production
+WORKDIR /app
+RUN groupadd --system --gid 10001 reclaim \
+ && useradd --system --uid 10001 --gid 10001 --home-dir /nonexistent --no-create-home reclaim
+COPY --from=build /app /app
+COPY deploy/railway-gateway.mjs /app/deploy/railway-gateway.mjs
+# Railway volumes start root-owned; node drops uid/gid before any listener.
+EXPOSE 8080
+CMD ["node","--experimental-strip-types","deploy/railway-gateway.mjs"]
